@@ -1,0 +1,1982 @@
+```html
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sohibqiron Amir Temur — Saltanat Yo'li (3D)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1320;
+            font-family: 'Inter', sans-serif;
+            color: #f5ebd6;
+        }
+        .font-historical {
+            font-family: 'Cinzel', serif;
+        }
+        /* Temuriylar UI uslubi (Feruza-ko'k, to'q jigarrang va oltin hoshiya) */
+        .beylik-panel {
+            background: linear-gradient(180deg, rgba(16, 30, 48, 0.93) 0%, rgba(11, 20, 34, 0.96) 100%);
+            border: 1.5px solid #d4a347;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), inset 0 0 14px rgba(212, 163, 71, 0.18);
+            border-radius: 6px;
+        }
+        .beylik-btn {
+            background: linear-gradient(180deg, #1d3b5e 0%, #11243b 100%);
+            border: 1.5px solid #d4a347;
+            color: #f9eccf;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.65);
+            cursor: pointer;
+        }
+        .beylik-btn:hover {
+            background: linear-gradient(180deg, #285180 0%, #17314f 100%);
+            border-color: #ffd573;
+            transform: translateY(-1px);
+        }
+        .beylik-btn:active {
+            transform: scale(0.95);
+        }
+        .beylik-btn-red {
+            background: linear-gradient(180deg, #8c231c 0%, #57120e 100%);
+            border: 1.5px solid #ebb152;
+            color: #fff4de;
+        }
+        .beylik-btn-red:hover {
+            background: linear-gradient(180deg, #ad2b22 0%, #6e1712 100%);
+        }
+        .beylik-btn-active {
+            background: linear-gradient(180deg, #9c6a25 0%, #664314 100%);
+            border-color: #ffe082;
+            box-shadow: 0 0 12px rgba(255, 213, 115, 0.5);
+        }
+        .action-circle {
+            background: radial-gradient(circle, rgba(24, 46, 74, 0.9) 0%, rgba(12, 23, 38, 0.95) 100%);
+            border: 2px solid #d4a347;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+            border-radius: 9999px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+        .action-circle:active {
+            transform: scale(0.9);
+            border-color: #ffe082;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        /* Virtual Joystick (Yonbosh ekran uchun ixcham) */
+        #joystick-zone {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: rgba(16, 30, 48, 0.48);
+            border: 2px solid rgba(212, 163, 71, 0.7);
+            backdrop-filter: blur(2px);
+        }
+        #joystick-knob {
+            position: absolute;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffd573, #966622);
+            border: 2px solid #fff3d6;
+            top: 27px;
+            left: 27px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.65);
+            pointer-events: none;
+        }
+        @keyframes pulseGold {
+            0%, 100% { box-shadow: 0 0 8px rgba(230, 179, 85, 0.45); }
+            50% { box-shadow: 0 0 22px rgba(255, 213, 115, 0.9); }
+        }
+        .pulse-gold {
+            animation: pulseGold 2s infinite;
+        }
+        @keyframes rotatePhone {
+            0%, 15% { transform: rotate(0deg); }
+            45%, 75% { transform: rotate(-90deg); }
+            90%, 100% { transform: rotate(0deg); }
+        }
+        .animate-rotate-phone {
+            animation: rotatePhone 2.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Sahna Konteyneri -->
+    <div id="canvas-container"></div>
+
+    <!-- YONBOSH (LANDSCAPE) EKRAN OGOHLANTIRISH OYNASI (Telefon tik turganda chiqadi) -->
+    <div id="orientation-overlay" class="fixed inset-0 z-[100] hidden flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#0b1524] via-[#132640] to-[#08101c]">
+        <div class="beylik-panel max-w-sm w-full p-6 flex flex-col items-center space-y-4">
+            <!-- Temuriylar Uch Halqa Ramzi -->
+            <svg class="w-14 h-14 text-[#ffd573]" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4">
+                <circle cx="32" cy="21" r="9"/>
+                <circle cx="21" cy="40" r="9"/>
+                <circle cx="43" cy="40" r="9"/>
+            </svg>
+
+            <!-- Aylanuvchi Telefon Ikonkasi -->
+            <div class="my-2 p-4 rounded-2xl bg-[#0c1829] border border-[#d4a347]/60">
+                <svg class="w-14 h-14 text-[#ffe082] animate-rotate-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="6" y="2" width="12" height="20" rx="2" ry="2"/>
+                    <line x1="12" y1="18" x2="12.01" y2="18"/>
+                </svg>
+            </div>
+
+            <h2 class="font-historical text-xl font-bold text-[#ffd573]">EKRANNI YONBOSH BURANG</h2>
+            <p class="text-sm text-[#e3d4b7] leading-relaxed">
+                O'yinni o'ynash uchun telefoningizni <b>yonbosh (gorizontal)</b> holatga burang.
+            </p>
+
+            <button id="btn-force-landscape" class="beylik-btn-red w-full py-3 px-4 text-xs sm:text-sm font-bold tracking-wide uppercase">
+                📱 To'liq ekran va Yonbosh burish
+            </button>
+        </div>
+    </div>
+
+    <!-- Boshlang'ich Ekran (Start Screen - Gorizontal ekranga moslangan) -->
+    <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-3 bg-gradient-to-b from-[#0b1524]/95 via-[#132640]/90 to-[#08101c]/95 backdrop-blur-sm">
+        <div class="beylik-panel max-w-2xl w-full p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 relative overflow-hidden">
+            <!-- Chap qism: Gerb va Sarlavha -->
+            <div class="flex-1 text-center sm:text-left">
+                <div class="inline-flex items-center justify-center w-14 h-14 mb-2 rounded-full bg-[#183354] border-2 border-[#e0a94c] shadow-lg">
+                    <!-- Temuriylar Uch Halqa Tamg'asi -->
+                    <svg class="w-9 h-9 text-[#ffd573]" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5">
+                        <circle cx="32" cy="21" r="8.5"/>
+                        <circle cx="21" cy="40" r="8.5"/>
+                        <circle cx="43" cy="40" r="8.5"/>
+                    </svg>
+                </div>
+                <div class="text-[11px] tracking-[0.22em] text-[#e0b25c] uppercase font-semibold">Movarounnahr • 3D Strategiya va Jang</div>
+                <h1 class="font-historical text-2xl sm:text-3xl font-extrabold text-[#ffd573] tracking-wide my-1 drop-shadow">SOHIBQIRON AMIR TEMUR</h1>
+                <p class="text-xs sm:text-sm text-[#e3d4b7] italic">"Kuch — adolatdadir! Saltanat sari yurish"</p>
+            </div>
+
+            <!-- O'ng qism: Boshqaruv va Boshlash tugmasi -->
+            <div class="flex-1 w-full space-y-3">
+                <div class="bg-[#0c1726]/85 border border-[#6e5226] rounded p-3 text-left text-xs text-[#dfd0b4] space-y-1">
+                    <div class="font-bold text-[#ffd573] mb-1">⚔️ Yonbosh Boshqaruv:</div>
+                    <div>• <b>Harakat:</b> Chap joystik yoki WASD</div>
+                    <div>• <b>Qilich / Kamon:</b> O'ng tugmalar (Space / R)</div>
+                    <div>• <b>Suhbat / Otga minish:</b> E tugmasi yoki ekran</div>
+                </div>
+
+                <button id="btn-start-game" class="beylik-btn-red w-full py-3 px-5 text-sm sm:text-base font-bold tracking-wider uppercase rounded-lg pulse-gold">
+                    ⚔️ Saltanat yurishini boshlash
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asosiy O'yin UI (HUD - Yonbosh ekran uchun ixcham) -->
+    <div id="game-hud" class="fixed inset-0 z-10 pointer-events-none hidden flex flex-col justify-between p-2">
+        
+        <!-- YUQORI QISM (Top Bar) -->
+        <div class="flex items-start justify-between gap-2">
+            <!-- Joylashuv va Resurslar -->
+            <div class="flex items-center gap-2 pointer-events-auto flex-wrap">
+                <div class="beylik-panel px-2.5 py-1 flex items-center gap-2 text-xs">
+                    <span id="hud-location-icon">⛺</span>
+                    <span id="hud-location" class="font-bold text-[#ffd573]">O'rdagoh • Amir Temur</span>
+                    <span class="text-[#785e34]">|</span>
+                    <span id="hud-mode-tag" class="text-[#80deea] font-semibold">Piyoda</span>
+                </div>
+
+                <!-- Jon, Oltin va Navkarlar paneli -->
+                <div class="beylik-panel px-2.5 py-1 flex items-center gap-2.5 text-xs">
+                    <div class="flex items-center gap-1.5 min-w-[90px]">
+                        <span class="text-[#ff8a80] font-semibold text-[11px]">Jon:</span>
+                        <div class="w-16 h-2 bg-[#2b1512] rounded overflow-hidden border border-[#6e352c]">
+                            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-[#b71c1c] to-[#ef5350] transition-all" style="width: 100%"></div>
+                        </div>
+                        <span id="hud-hp-text" class="font-bold text-[10px]">100</span>
+                    </div>
+
+                    <div class="h-4 w-[1px] bg-[#5c4827]"></div>
+
+                    <div class="flex items-center gap-2.5 text-[11px]">
+                        <span title="Oltin dinorlar" class="font-bold text-[#ffd54f]">🪙 <span id="hud-gold">250</span></span>
+                        <span title="Temuriy Navkarlar" class="font-bold text-[#81d4fa]">🛡️ <span id="hud-alps">12</span></span>
+                        <span title="Kamon o'qlari" class="font-bold text-[#ffcc80]">🏹 <span id="hud-arrows">32</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- O'ng Yuqori: Vazifa va Tezkor tugmalar -->
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <div id="quest-box" class="beylik-panel px-2.5 py-1 text-[11px] text-[#f2e2c4] max-w-[230px] sm:max-w-xs truncate" title="Joriy vazifa">
+                    <span class="font-bold text-[#ffd573]">📜 Vazifa:</span>
+                    <span id="quest-text">Joku Barlos bilan kengashing.</span>
+                </div>
+                <button id="btn-cam-toggle" class="beylik-btn px-2 py-1 text-[11px] font-semibold" title="Kamerani o'zgartirish">🎥</button>
+                <button id="btn-sound-toggle" class="beylik-btn px-2 py-1 text-[11px] font-semibold" title="Ovoz">🔊</button>
+                <button id="btn-fullscreen-hud" class="beylik-btn px-2 py-1 text-[11px] font-semibold" title="To'liq ekran">⛶</button>
+            </div>
+        </div>
+
+        <!-- O'RTA XABARLAR VA INTERAKSIYA TUGMASI -->
+        <div class="flex flex-col items-center justify-center pointer-events-none my-auto gap-1.5">
+            <div id="toast-banner" class="hidden beylik-panel px-3.5 py-1.5 text-xs font-semibold text-[#ffe082] text-center shadow-xl">
+                Xabar matni
+            </div>
+
+            <button id="btn-interact" class="hidden pointer-events-auto beylik-panel px-4 py-2 flex items-center gap-2 text-xs sm:text-sm font-bold text-[#ffd573] border-2 border-[#e6b355] hover:bg-[#1d3b5e] transition shadow-2xl">
+                <span>🗣️</span>
+                <span id="interact-label">Joku Barlos huzurida kengashish</span>
+            </button>
+        </div>
+
+        <!-- PASTKI QISM: Joystik, Pastki menyu va Jang tugmalari -->
+        <div class="flex items-end justify-between w-full gap-2">
+            
+            <!-- Chap pastki: Virtual Joystik -->
+            <div class="pointer-events-auto flex items-center pl-1 pb-1">
+                <div id="joystick-zone">
+                    <div id="joystick-knob"></div>
+                </div>
+            </div>
+
+            <!-- O'rta pastki: Asosiy Navigatsiya Paneli -->
+            <div class="pointer-events-auto beylik-panel px-2 py-1 flex items-center gap-1.5">
+                <button id="nav-yurt" class="beylik-btn px-2.5 py-1 flex flex-col items-center min-w-[56px]">
+                    <span class="text-xs">⛺</span>
+                    <span class="text-[10px] font-semibold">Chodir</span>
+                </button>
+                <button id="nav-steppe" class="beylik-btn px-2.5 py-1 flex flex-col items-center min-w-[56px]">
+                    <span class="text-xs">🐎</span>
+                    <span class="text-[10px] font-semibold">Dasht</span>
+                </button>
+                <button id="nav-recruit" class="beylik-btn px-2.5 py-1 flex flex-col items-center min-w-[68px]">
+                    <span class="text-xs">🛡️</span>
+                    <span class="text-[10px] font-semibold">+1 Navkar (25🪙)</span>
+                </button>
+                <button id="nav-march" class="beylik-btn-red px-2.5 py-1 flex flex-col items-center min-w-[68px]">
+                    <span class="text-xs">⚔️</span>
+                    <span class="text-[10px] font-bold">Balx Qal'asi</span>
+                </button>
+            </div>
+
+            <!-- O'ng pastki: Jang va Ot tugmalari -->
+            <div class="pointer-events-auto flex flex-col items-end gap-1.5 pr-1 pb-1">
+                <button id="btn-mount" class="hidden beylik-panel px-3 py-1 text-[11px] font-bold text-[#ffe082] flex items-center gap-1 hover:bg-[#1d3b5e]">
+                    <span>🐎</span>
+                    <span id="mount-label">Otga minish</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button id="btn-bow" class="action-circle w-12 h-12 sm:w-14 sm:h-14 text-[#ffd573]" title="Kamon (R)">
+                        <span class="text-base sm:text-lg">🏹</span>
+                        <span class="text-[8px] font-bold uppercase">Kamon</span>
+                    </button>
+                    <button id="btn-sword" class="action-circle w-14 h-14 sm:w-16 sm:h-16 border-[#ff8a65] text-[#fff3e0]" title="Qilich (Space)">
+                        <span class="text-lg sm:text-xl">⚔️</span>
+                        <span class="text-[9px] font-bold uppercase">Qilich</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIALOG / SUHBAT OYNASI (Chodir ichida Joku Barlos / Chig'atoy Bahodiri bilan) -->
+    <div id="dialog-modal" class="fixed inset-0 z-30 hidden bg-black/65 flex items-center justify-center p-3">
+        <div class="beylik-panel max-w-lg w-full p-4 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-[#6e5226] pb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="dialog-avatar" class="text-xl">🧔</span>
+                    <div>
+                        <h3 id="dialog-speaker" class="font-bold text-[#ffd573] text-sm sm:text-base">Joku Barlos</h3>
+                        <p id="dialog-role" class="text-[10px] text-[#bfa57d]">Amir Temurning sodiq amiri</p>
+                    </div>
+                </div>
+                <button id="btn-close-dialog" class="beylik-btn px-2.5 py-1 text-xs">✕ Yopish</button>
+            </div>
+            <p id="dialog-body" class="text-xs sm:text-sm text-[#f3e5cb] leading-relaxed">
+                "Amirim! Movarounnahr sarhadlarida g'animlar bosh ko'tarmoqda. Navkarlar sonini kamida 15 taga yetkazib, Balx qal'asiga yurish boshlashimiz lozim!"
+            </p>
+            <div id="dialog-actions" class="flex flex-wrap gap-2 pt-1">
+                <!-- Tugmalar JS orqali qo'shiladi -->
+            </div>
+        </div>
+    </div>
+
+    <!-- URUSH REJASI (TACTICAL WAR COUNCIL - Yonbosh ekranga moslangan) -->
+    <div id="war-council-modal" class="fixed inset-0 z-30 hidden pointer-events-none flex flex-col justify-between p-2.5 sm:p-3">
+        <!-- Yuqori chap sarlavha va O'ng tarafdagi razvedka & taktika paneli -->
+        <div class="flex justify-between items-start gap-2 w-full">
+            <!-- Chap yuqori: Urush rejasi sarlavhasi -->
+            <div class="beylik-panel px-3 py-2 pointer-events-auto max-w-[44%]">
+                <div class="flex items-center gap-1.5 text-[#ffd573] font-bold text-xs sm:text-sm">
+                    <span>⛺</span>
+                    <span>Urush rejasi — Balx Qal'asi</span>
+                </div>
+                <div class="text-[11px] text-[#d6c29f] mt-0.5">Qo'shin to'xtadi. Hujumdan oldin kengashing.</div>
+            </div>
+
+            <!-- O'ng taraf: Razvedka ma'lumotlari va Taktika tugmalari -->
+            <div class="beylik-panel p-2.5 w-[270px] sm:w-80 pointer-events-auto space-y-2">
+                <div class="text-[11px] space-y-0.5 border-b border-[#5e4724] pb-1.5">
+                    <div class="font-bold text-[#ffd573]">🎯 Balx Qal'asi • Tayanch nuqta</div>
+                    <div class="flex justify-between">
+                        <span class="text-[#ff8a80]">🛡️ G'anim: <b id="council-enemy-count">14</b> jangchi</span>
+                        <span class="text-[#81d4fa]">⚔️ Bizniki: <b id="council-ally-count">12</b> navkar</span>
+                    </div>
+                    <div id="council-tactic-desc" class="text-[#a5d6a7] italic">▶ Markaziy zarba: Qalqonbardorlar bilan yorib kirish.</div>
+                </div>
+
+                <!-- Taktika tanlash tugmalari (Temuriylar jang san'ati) -->
+                <div class="grid grid-cols-2 gap-1 text-[11px]">
+                    <button data-tactic="frontal" class="tactic-btn beylik-btn beylik-btn-active py-1.5 px-2 font-semibold text-left">
+                        ⚔️ Markaziy zarba
+                    </button>
+                    <button data-tactic="flank" class="tactic-btn beylik-btn py-1.5 px-2 font-semibold text-left">
+                        🏹 To'lg'ama (O'rash)
+                    </button>
+                    <button data-tactic="volley" class="tactic-btn beylik-btn py-1.5 px-2 font-semibold text-left">
+                        🌧️ O'qchilar yomg'iri
+                    </button>
+                    <button data-tactic="night" class="tactic-btn beylik-btn py-1.5 px-2 font-semibold text-left">
+                        🌙 Tungi bosqin
+                    </button>
+                </div>
+
+                <div class="flex gap-1.5 pt-0.5">
+                    <button id="btn-start-battle" class="beylik-btn-red flex-1 py-2 text-xs font-bold tracking-wide">
+                        ⚔️ Hujumni boshlash
+                    </button>
+                    <button id="btn-retreat-council" class="beylik-btn px-3 py-2 text-xs text-[#d6c29f]">
+                        ↩ Chekinish
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pastki chap: Joku Barlos maslahati -->
+        <div class="beylik-panel px-3 py-2 max-w-md pointer-events-auto">
+            <div class="text-[11px] sm:text-xs text-[#f7e8cc]">
+                <span class="font-bold text-[#ffd573]">Joku Barlos:</span>
+                <span id="council-advisor-quote">"Amirim, mashhur To'lg'ama usuli bilan ikki qanotdan o'raymiz!"</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- JANG NATIJASI OYNASI (Victory / Defeat Modal) -->
+    <div id="result-modal" class="fixed inset-0 z-40 hidden bg-black/75 flex items-center justify-center p-3">
+        <div class="beylik-panel max-w-md w-full p-5 text-center space-y-3">
+            <div id="result-icon" class="text-4xl">🏆</div>
+            <h2 id="result-title" class="font-historical text-xl sm:text-2xl font-bold text-[#ffd573]">ZAFAR MUBORAK, AMIRIM!</h2>
+            <p id="result-desc" class="text-xs sm:text-sm text-[#e3d4b7]">
+                Temuriy navkarlar jasorat bilan jang qildi va Balx qal'asini egalladi.
+            </p>
+            <div class="bg-[#0c1726] border border-[#6e5226] rounded p-2.5 text-xs space-y-1">
+                <div class="flex justify-between"><span>O'lja (Oltin dinor):</span><span id="result-gold" class="text-[#ffd54f] font-bold">+180 🪙</span></div>
+                <div class="flex justify-between"><span>Omon qolgan Navkarlar:</span><span id="result-alps" class="text-[#81d4fa] font-bold">10</span></div>
+            </div>
+            <button id="btn-result-continue" class="beylik-btn-red w-full py-2.5 font-bold text-xs sm:text-sm">
+                ⛺ Amir Temur chodiriga qaytish
+            </button>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * SOHIBQIRON AMIR TEMUR — SALTANAT YO'LI (3D)
+     * Yonbosh (Landscape) rejimiga moslangan Three.js tarixiy strategiya va jangovar o'yin
+     */
+
+    // ==========================================
+    // 0. YONBOSH (LANDSCAPE) EKRAN NAZORATI
+    // ==========================================
+    function checkOrientation() {
+        const overlay = document.getElementById('orientation-overlay');
+        // Agar ekran balandligi kengligidan katta bo'lsa (Tik / Portrait rejim)
+        if (window.innerHeight > window.innerWidth) {
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        } else {
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+    }
+
+    async function requestLandscapeFullscreen() {
+        try {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                await document.documentElement.requestFullscreen();
+            }
+            if (screen.orientation && screen.orientation.lock) {
+                await screen.orientation.lock('landscape');
+            }
+        } catch (err) {
+            // Ba'zi brauzerlar foydalanuvchi qurilmani qo'lda burishini talab qiladi
+        }
+        checkOrientation();
+    }
+
+    window.addEventListener('resize', () => {
+        checkOrientation();
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 150));
+
+    document.getElementById('btn-force-landscape').addEventListener('click', requestLandscapeFullscreen);
+    document.getElementById('btn-fullscreen-hud').addEventListener('click', requestLandscapeFullscreen);
+
+    // ==========================================
+    // 1. O'YIN HOLATI (GAME STATE)
+    // ==========================================
+    const GameState = {
+        started: false,
+        sceneMode: 'yurt', // 'yurt' (Chodir) | 'steppe' (Dasht) | 'council' (Kengash) | 'battle' (Jang)
+        gold: 250,
+        alpsCount: 12,
+        arrows: 32,
+        hp: 100,
+        maxHp: 100,
+        isMounted: false,
+        cameraMode: 0, // 0: Uchinchi shaxs (yaqin), 1: Strategik (baland)
+        soundEnabled: true,
+        questStage: 0, // 0: Joku Barlos bilan gaplashish, 1: 15 navkar yig'ish, 2: Balxga yurish, 3: G'alaba
+        selectedTactic: 'frontal',
+        balxConquered: false,
+        enemyCountInBattle: 14,
+        allyCountInBattle: 12,
+        attackCooldown: 0,
+        bowCooldown: 0,
+        playerSwingAnim: 0
+    };
+
+    const Input = {
+        forward: 0,
+        right: 0,
+        keys: {}
+    };
+
+    // ==========================================
+    // 2. OVOZ EFFEKTLARI (Web Audio API)
+    // ==========================================
+    const AudioSys = {
+        ctx: null,
+        init() {
+            if (!this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        },
+        playTone(freq, type, duration, vol = 0.15) {
+            if (!GameState.soundEnabled) return;
+            try {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 0.4, this.ctx.currentTime + duration);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            } catch (e) {}
+        },
+        swordSwing() { this.playTone(340, 'sawtooth', 0.18, 0.12); },
+        bowShoot() { this.playTone(600, 'triangle', 0.22, 0.14); },
+        hit() { this.playTone(135, 'square', 0.15, 0.16); },
+        horn() {
+            // Temuriylar karnay va nog'ora sadosi
+            this.playTone(110, 'sawtooth', 0.7, 0.22);
+            setTimeout(() => this.playTone(146, 'sawtooth', 0.8, 0.22), 260);
+        },
+        coin() {
+            this.playTone(880, 'sine', 0.15, 0.12);
+            setTimeout(() => this.playTone(1174, 'sine', 0.2, 0.12), 90);
+        }
+    };
+
+    // ==========================================
+    // 3. THREE.JS SAHNA VA RENDERER SOZLAMALARI
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.FogExp2(0xd8c39e, 0.008);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 400);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xfff1d6, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffe4b5, 0.95);
+    dirLight.position.set(35, 55, 25);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 140;
+    const d = 45;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // ==========================================
+    // 4. TEMURIYLAR LOW-POLY MODELLARI YARATUVCHI
+    // ==========================================
+    // Temuriylar uch halqa tamg'asi (3 ta oltin halqa)
+    function createTimuridEmblem(scale = 1) {
+        const emblem = new THREE.Group();
+        const ringGeo = new THREE.TorusGeometry(0.14 * scale, 0.032 * scale, 6, 14);
+        const ringMat = new THREE.MeshLambertMaterial({ color: 0xffd54f });
+
+        const topRing = new THREE.Mesh(ringGeo, ringMat);
+        topRing.position.set(0, 0.15 * scale, 0);
+
+        const leftRing = new THREE.Mesh(ringGeo, ringMat);
+        leftRing.position.set(-0.15 * scale, -0.11 * scale, 0);
+
+        const rightRing = new THREE.Mesh(ringGeo, ringMat);
+        rightRing.position.set(0.15 * scale, -0.11 * scale, 0);
+
+        emblem.add(topRing, leftRing, rightRing);
+        return emblem;
+    }
+
+    function createWarriorMesh(options = {}) {
+        const {
+            tunicColor = 0x154360, // Temuriylar ko'k-feruza yoki qirmizi libosi
+            hatColor = 0xd4a347,   // Oltin dubulg'a / toj
+            isAmirTemur = false,
+            hasShield = true,
+            hasSword = true,
+            scale = 1
+        } = options;
+
+        const group = new THREE.Group();
+
+        // Tana (Zirhli chopon / Kaftan)
+        const bodyGeo = new THREE.BoxGeometry(0.76, 1.12, 0.46);
+        const bodyMat = new THREE.MeshLambertMaterial({ color: tunicColor });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        body.position.y = 1.15;
+        body.castShadow = true;
+        group.add(body);
+
+        // Ko'krakdagi oltin zarhal bezak
+        if (isAmirTemur) {
+            const chestArmor = new THREE.Mesh(
+                new THREE.BoxGeometry(0.54, 0.65, 0.5),
+                new THREE.MeshLambertMaterial({ color: 0xd4a347 })
+            );
+            chestArmor.position.y = 1.25;
+            group.add(chestArmor);
+        }
+
+        // Oltin kamar
+        const belt = new THREE.Mesh(
+            new THREE.BoxGeometry(0.8, 0.14, 0.49),
+            new THREE.MeshLambertMaterial({ color: 0xffd54f })
+        );
+        belt.position.y = 0.94;
+        group.add(belt);
+
+        // Bosh
+        const head = new THREE.Mesh(
+            new THREE.BoxGeometry(0.46, 0.46, 0.46),
+            new THREE.MeshLambertMaterial({ color: 0xf1c27d })
+        );
+        head.position.y = 1.96;
+        head.castShadow = true;
+        group.add(head);
+
+        // Dubulg'a / Temuriy Toj
+        const hat = new THREE.Mesh(
+            new THREE.ConeGeometry(0.3, 0.42, 8),
+            new THREE.MeshLambertMaterial({ color: hatColor })
+        );
+        hat.position.y = 2.34;
+        group.add(hat);
+
+        if (isAmirTemur) {
+            const crownRim = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.28, 0.28, 0.12, 10),
+                new THREE.MeshLambertMaterial({ color: 0xffd54f })
+            );
+            crownRim.position.y = 2.18;
+            group.add(crownRim);
+        }
+
+        // Oyoqlar
+        const legGeo = new THREE.BoxGeometry(0.28, 0.65, 0.32);
+        const legMat = new THREE.MeshLambertMaterial({ color: 0x1c1917 });
+        const leftLeg = new THREE.Mesh(legGeo, legMat);
+        leftLeg.position.set(-0.2, 0.32, 0);
+        const rightLeg = new THREE.Mesh(legGeo, legMat);
+        rightLeg.position.set(0.2, 0.32, 0);
+        group.add(leftLeg, rightLeg);
+
+        // Qilich qo'li
+        const swordPivot = new THREE.Group();
+        swordPivot.position.set(0.52, 1.45, 0.1);
+        if (hasSword) {
+            const blade = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 1.0, 0.14),
+                new THREE.MeshLambertMaterial({ color: isAmirTemur ? 0xfff8e1 : 0xe0e6ed })
+            );
+            blade.position.set(0, 0.38, 0.36);
+            blade.rotation.x = Math.PI / 3;
+            swordPivot.add(blade);
+        }
+        group.add(swordPivot);
+
+        // Qalqon
+        if (hasShield) {
+            const shield = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.38, 0.38, 0.08, 12),
+                new THREE.MeshLambertMaterial({ color: isAmirTemur ? 0xd4a347 : 0x1f618d })
+            );
+            shield.rotation.x = Math.PI / 2;
+            shield.position.set(-0.5, 1.2, 0.18);
+            group.add(shield);
+        }
+
+        group.scale.setScalar(scale);
+        group.userData = { swordPivot, leftLeg, rightLeg, body };
+        return group;
+    }
+
+    function createHorseMesh(coatColor = 0x3b2310) {
+        const horse = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color: coatColor });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 2.1), mat);
+        torso.position.set(0, 1.25, 0);
+        torso.castShadow = true;
+        horse.add(torso);
+
+        // Temuriylar moviy-oltin yopinchig'i (Egar)
+        const saddle = new THREE.Mesh(
+            new THREE.BoxGeometry(1.04, 0.2, 0.9),
+            new THREE.MeshLambertMaterial({ color: 0x154360 })
+        );
+        saddle.position.set(0, 1.76, -0.05);
+        horse.add(saddle);
+
+        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.95, 0.55), mat);
+        neck.position.set(0, 1.9, 0.95);
+        neck.rotation.x = -0.35;
+        horse.add(neck);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.75), mat);
+        head.position.set(0, 2.35, 1.28);
+        horse.add(head);
+
+        const legGeo = new THREE.BoxGeometry(0.22, 0.9, 0.22);
+        const positions = [
+            [-0.32, 0.45, 0.75],
+            [0.32, 0.45, 0.75],
+            [-0.32, 0.45, -0.75],
+            [0.32, 0.45, -0.75]
+        ];
+        const legs = positions.map(p => {
+            const leg = new THREE.Mesh(legGeo, mat);
+            leg.position.set(...p);
+            leg.castShadow = true;
+            horse.add(leg);
+            return leg;
+        });
+
+        horse.userData = { legs };
+        return horse;
+    }
+
+    function createPineTree() {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.25, 0.35, 1.6, 6),
+            new THREE.MeshLambertMaterial({ color: 0x4e342e })
+        );
+        trunk.position.y = 0.8;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const leavesMat = new THREE.MeshLambertMaterial({ color: 0x2e6f40 });
+        for (let i = 0; i < 3; i++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6 - i * 0.35, 2.1, 6), leavesMat);
+            cone.position.y = 2.2 + i * 1.15;
+            cone.castShadow = true;
+            tree.add(cone);
+        }
+        return tree;
+    }
+
+    function createBanner(color = 0x154360, isTimurid = true) {
+        const group = new THREE.Group();
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.06, 4.3, 6),
+            new THREE.MeshLambertMaterial({ color: 0x3e2723 })
+        );
+        pole.position.y = 2.15;
+        group.add(pole);
+
+        const flag = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 1.15, 1.65),
+            new THREE.MeshLambertMaterial({ color })
+        );
+        flag.position.set(0, 3.45, 0.82);
+        group.add(flag);
+
+        if (isTimurid) {
+            const emblem = createTimuridEmblem(1.1);
+            emblem.rotation.y = Math.PI / 2;
+            emblem.position.set(0.06, 3.45, 0.82);
+            group.add(emblem);
+        }
+
+        return group;
+    }
+
+    // ==========================================
+    // 5. SAHNA KONTEYNERLARI VA AMIR TEMUR OB'EKTI
+    // ==========================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // Bosh qahramon: Amir Temur (Feruza-ko'k va oltin libosda)
+    const playerGroup = new THREE.Group();
+    const playerWarrior = createWarriorMesh({
+        tunicColor: 0x154360,
+        hatColor: 0xd4a347,
+        isAmirTemur: true,
+        scale: 1.08
+    });
+    const playerHorse = createHorseMesh(0x2c1a0e);
+    playerHorse.visible = false;
+    playerGroup.add(playerWarrior);
+    playerGroup.add(playerHorse);
+    scene.add(playerGroup);
+
+    let interactables = [];
+    let allies = [];
+    let enemies = [];
+    let projectiles = [];
+    let particles = [];
+
+    function clearWorld() {
+        while (worldGroup.children.length > 0) {
+            worldGroup.remove(worldGroup.children[0]);
+        }
+        interactables = [];
+        allies = [];
+        enemies = [];
+        projectiles = [];
+    }
+
+    // ==========================================
+    // 6. SAHNA 1: AMIR TEMUR CHODIRI (O'RDAGOH)
+    // ==========================================
+    function loadYurtScene() {
+        clearWorld();
+        GameState.sceneMode = 'yurt';
+        GameState.isMounted = false;
+        updatePlayerMountVisuals();
+
+        scene.background = new THREE.Color(0x132238);
+        scene.fog = new THREE.FogExp2(0x132238, 0.014);
+        ambientLight.color.setHex(0xffdfa8);
+        ambientLight.intensity = 0.85;
+        dirLight.intensity = 0.65;
+
+        // Samarqand gilamlari (Oltin va feruza-ko'k)
+        const floor = new THREE.Mesh(
+            new THREE.CircleGeometry(13, 32),
+            new THREE.MeshLambertMaterial({ color: 0xc99e48 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        worldGroup.add(floor);
+
+        const blueCarpet = new THREE.Mesh(
+            new THREE.CircleGeometry(8.6, 32),
+            new THREE.MeshLambertMaterial({ color: 0x154360 })
+        );
+        blueCarpet.rotation.x = -Math.PI / 2;
+        blueCarpet.position.y = 0.02;
+        worldGroup.add(blueCarpet);
+
+        const innerCarpet = new THREE.Mesh(
+            new THREE.CircleGeometry(5.5, 32),
+            new THREE.MeshLambertMaterial({ color: 0x8c231c })
+        );
+        innerCarpet.rotation.x = -Math.PI / 2;
+        innerCarpet.position.y = 0.03;
+        worldGroup.add(innerCarpet);
+
+        // Chodir devorlari (Moviy va oltin ipak mato)
+        const wallHeight = 5.2;
+        const yurtWall = new THREE.Mesh(
+            new THREE.CylinderGeometry(13, 13, wallHeight, 32, 1, true),
+            new THREE.MeshLambertMaterial({ color: 0x1f4e78, side: THREE.BackSide })
+        );
+        yurtWall.position.y = wallHeight / 2;
+        worldGroup.add(yurtWall);
+
+        const wallBand = new THREE.Mesh(
+            new THREE.CylinderGeometry(12.92, 12.92, 0.85, 32, 1, true),
+            new THREE.MeshLambertMaterial({ color: 0xd4a347, side: THREE.BackSide })
+        );
+        wallBand.position.y = 3.2;
+        worldGroup.add(wallBand);
+
+        // Chodir gumbazi
+        const dome = new THREE.Mesh(
+            new THREE.ConeGeometry(13.2, 4.2, 32, 1, true),
+            new THREE.MeshLambertMaterial({ color: 0xe6d38a, side: THREE.BackSide })
+        );
+        dome.position.y = wallHeight + 2.1;
+        worldGroup.add(dome);
+
+        for (let i = 0; i < 24; i++) {
+            const angle = (i / 24) * Math.PI * 2;
+            const rib = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 6.2, 0.12),
+                new THREE.MeshLambertMaterial({ color: 0x5c3818 })
+            );
+            rib.position.set(Math.cos(angle) * 8.5, 6.8, Math.sin(angle) * 8.5);
+            rib.rotation.z = Math.cos(angle) * 0.95;
+            rib.rotation.x = -Math.sin(angle) * 0.95;
+            worldGroup.add(rib);
+        }
+
+        // Sohibqiron Taxti va Temuriylar Bayrog'i (Uch halqa tamg'asi bilan)
+        const dais = new THREE.Mesh(
+            new THREE.BoxGeometry(6.8, 0.45, 2.6),
+            new THREE.MeshLambertMaterial({ color: 0x1b3652 })
+        );
+        dais.position.set(0, 0.22, -7.2);
+        worldGroup.add(dais);
+
+        const backdrop = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, 2.5, 0.15),
+            new THREE.MeshLambertMaterial({ color: 0x154360 })
+        );
+        backdrop.position.set(0, 2.4, -8.3);
+        worldGroup.add(backdrop);
+
+        const wallEmblem = createTimuridEmblem(2.4);
+        wallEmblem.position.set(0, 2.45, -8.18);
+        worldGroup.add(wallEmblem);
+
+        // NPC 1: Joku Barlos (Amir Temurning eng yaqin maslahatchisi)
+        const joku = createWarriorMesh({ tunicColor: 0x8c231c, hatColor: 0xd4a347, hasSword: true, hasShield: false, scale: 1.05 });
+        joku.position.set(-1.6, 0.45, -6.5);
+        worldGroup.add(joku);
+        interactables.push({
+            mesh: joku,
+            label: "Joku Barlos huzurida kengashish",
+            type: 'joku',
+            range: 3.8
+        });
+
+        // NPC 2: Chig'atoy Bahodiri (O'ng tomonda xarita stoli yonida)
+        const table = new THREE.Mesh(
+            new THREE.BoxGeometry(2.3, 0.85, 1.3),
+            new THREE.MeshLambertMaterial({ color: 0x5c3818 })
+        );
+        table.position.set(4.5, 0.42, -3.5);
+        worldGroup.add(table);
+
+        const bahodir = createWarriorMesh({ tunicColor: 0x1f618d, hatColor: 0x3e2723, scale: 1.03 });
+        bahodir.position.set(4.5, 0, -5.0);
+        worldGroup.add(bahodir);
+        interactables.push({
+            mesh: bahodir,
+            label: "Chig'atoy Bahodiri bilan suhbat",
+            type: 'bahodir',
+            range: 3.6
+        });
+
+        // Chodir eshigi (Movarounnahr dashtiga chiqish)
+        const doorFrame = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 3.2, 0.4),
+            new THREE.MeshLambertMaterial({ color: 0xd4a347 })
+        );
+        doorFrame.position.set(0, 1.6, 12.6);
+        worldGroup.add(doorFrame);
+        interactables.push({
+            mesh: doorFrame,
+            label: "Movarounnahr dashtiga chiqish (Otda)",
+            type: 'exit_steppe',
+            range: 3.6
+        });
+
+        playerGroup.position.set(0, 0, 4.5);
+        playerGroup.rotation.y = Math.PI;
+
+        updateHUD();
+    }
+
+    // ==========================================
+    // 7. SAHNA 2: MOVAROUNNAHR DASHTI VA OTDA YURISH
+    // ==========================================
+    function loadSteppeScene() {
+        clearWorld();
+        GameState.sceneMode = 'steppe';
+        GameState.isMounted = true;
+        updatePlayerMountVisuals();
+
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.FogExp2(0xe6d3a3, 0.0065);
+        ambientLight.color.setHex(0xfff5db);
+        ambientLight.intensity = 0.72;
+        dirLight.intensity = 1.0;
+
+        // Keng oltin-sariq dasht
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(320, 320),
+            new THREE.MeshLambertMaterial({ color: 0xd9c76c })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        worldGroup.add(ground);
+
+        // Karvon yo'li
+        const road = new THREE.Mesh(
+            new THREE.PlaneGeometry(9, 260),
+            new THREE.MeshLambertMaterial({ color: 0xc4ad5a })
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.position.y = 0.02;
+        worldGroup.add(road);
+
+        // Amir Temur O'rdagohi (Chodir)
+        const campYurt = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.6, 4.6, 2.5, 16),
+            new THREE.MeshLambertMaterial({ color: 0x154360 })
+        );
+        campYurt.position.set(0, 1.25, 24);
+        worldGroup.add(campYurt);
+        const campRoof = new THREE.Mesh(
+            new THREE.ConeGeometry(4.8, 2.0, 16),
+            new THREE.MeshLambertMaterial({ color: 0xd4a347 })
+        );
+        campRoof.position.set(0, 3.5, 24);
+        worldGroup.add(campRoof);
+
+        interactables.push({
+            mesh: campYurt,
+            label: "Amir Temur chodiriga kirish",
+            type: 'enter_yurt',
+            range: 6.5
+        });
+
+        // Daraxtlar
+        for (let i = 0; i < 45; i++) {
+            const tree = createPineTree();
+            const side = i % 2 === 0 ? 1 : -1;
+            tree.position.set(
+                side * (12 + Math.random() * 85),
+                0,
+                -110 + Math.random() * 160
+            );
+            worldGroup.add(tree);
+        }
+
+        // Balx Qal'asi (Shimolda - dushman istehkomi)
+        const balxGroup = new THREE.Group();
+        balxGroup.position.set(0, 0, -75);
+        for (let i = -2; i <= 2; i++) {
+            const tower = new THREE.Mesh(
+                new THREE.BoxGeometry(3.6, 3.2, 3.6),
+                new THREE.MeshLambertMaterial({ color: 0x8d6e63 })
+            );
+            tower.position.set(i * 5.2, 1.6, (i % 2) * 3);
+            balxGroup.add(tower);
+        }
+        const enemyBanner = createBanner(0x7b241c, false);
+        enemyBanner.position.set(0, 0, 5);
+        balxGroup.add(enemyBanner);
+        worldGroup.add(balxGroup);
+
+        interactables.push({
+            mesh: balxGroup,
+            label: GameState.balxConquered ? "Balx Qal'asi (Temuriylar qo'lida)" : "Balx Qal'asiga hujum rejasi",
+            type: 'balx_raid',
+            range: 13.0
+        });
+
+        playerGroup.position.set(0, 0, 10);
+        playerGroup.rotation.y = Math.PI;
+
+        // Orqadan ergashuvchi Temuriy Navkarlar
+        spawnAlliesSquad(Math.min(GameState.alpsCount, 8), true);
+
+        // Dashtdagi g'anim patrullari
+        spawnSteppePatrols(5);
+
+        showToast("🐎 Movarounnahr dashtidasiz! Shimolga (Balx qal'asiga) qarab yuring.");
+        updateHUD();
+    }
+
+    function spawnAlliesSquad(count, mountedOption) {
+        allies.forEach(a => worldGroup.remove(a.mesh));
+        allies = [];
+        for (let i = 0; i < count; i++) {
+            const holder = new THREE.Group();
+            const warrior = createWarriorMesh({
+                tunicColor: i % 2 === 0 ? 0x154360 : 0x1f618d,
+                hatColor: 0xd4a347
+            });
+            holder.add(warrior);
+
+            if (mountedOption && i < 3) {
+                const horse = createHorseMesh(i === 0 ? 0x3b2310 : 0x6e4726);
+                holder.add(horse);
+                warrior.position.y = 1.25;
+                if (i === 0) {
+                    // Uch halqa tamg'ali Temuriylar tug'i
+                    const banner = createBanner(0x154360, true);
+                    banner.scale.setScalar(0.68);
+                    banner.position.set(-0.6, 1.2, 0);
+                    holder.add(banner);
+                }
+            }
+
+            const row = Math.floor(i / 3) + 1;
+            const col = (i % 3) - 1;
+            holder.position.set(
+                playerGroup.position.x + col * 2.6,
+                0,
+                playerGroup.position.z + row * 3.0
+            );
+            worldGroup.add(holder);
+            allies.push({
+                mesh: holder,
+                warrior,
+                hp: 85,
+                maxHp: 85,
+                isMounted: mountedOption && i < 3,
+                attackTimer: Math.random()
+            });
+        }
+    }
+
+    function spawnSteppePatrols(count) {
+        for (let i = 0; i < count; i++) {
+            const enemyMesh = createWarriorMesh({
+                tunicColor: 0x7b241c,
+                hatColor: 0x455a64,
+                scale: 1.05
+            });
+            enemyMesh.position.set(
+                (Math.random() - 0.5) * 32,
+                0,
+                -15 - i * 11
+            );
+            worldGroup.add(enemyMesh);
+            enemies.push({
+                mesh: enemyMesh,
+                hp: 55,
+                maxHp: 55,
+                attackTimer: 0,
+                isPatrol: true
+            });
+        }
+    }
+
+    // ==========================================
+    // 8. SAHNA 3: URUSH REJASI VA 3D JANG
+    // ==========================================
+    function openWarCouncil() {
+        if (GameState.balxConquered) {
+            showToast("✅ Balx qal'asi allaqachon Temuriylar saltanati tarkibida!");
+            return;
+        }
+        GameState.sceneMode = 'council';
+        GameState.isMounted = false;
+        updatePlayerMountVisuals();
+        clearWorld();
+
+        scene.background = new THREE.Color(0x689f38);
+        scene.fog = new THREE.FogExp2(0x7cb342, 0.008);
+        ambientLight.color.setHex(0xfff5db);
+        ambientLight.intensity = 0.8;
+
+        const field = new THREE.Mesh(
+            new THREE.PlaneGeometry(240, 240),
+            new THREE.MeshLambertMaterial({ color: 0x689f38 })
+        );
+        field.rotation.x = -Math.PI / 2;
+        field.receiveShadow = true;
+        worldGroup.add(field);
+
+        // Xarita stoli
+        const warTable = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 0.9, 1.8),
+            new THREE.MeshLambertMaterial({ color: 0x5c3818 })
+        );
+        warTable.position.set(0, 0.45, 4);
+        worldGroup.add(warTable);
+
+        const mapPaper = new THREE.Mesh(
+            new THREE.BoxGeometry(2.5, 0.04, 1.3),
+            new THREE.MeshLambertMaterial({ color: 0xf5e6c4 })
+        );
+        mapPaper.position.set(0, 0.92, 4);
+        worldGroup.add(mapPaper);
+
+        // Amir Temur va Sarkardalar stol atrofida
+        playerGroup.position.set(-1.9, 0, 4);
+        playerGroup.rotation.y = Math.PI / 2;
+
+        const joku = createWarriorMesh({ tunicColor: 0x8c231c, hatColor: 0xd4a347 });
+        joku.position.set(1.9, 0, 4);
+        joku.rotation.y = -Math.PI / 2;
+        worldGroup.add(joku);
+
+        const bahodir = createWarriorMesh({ tunicColor: 0x154360, hatColor: 0x3e2723 });
+        bahodir.position.set(0, 0, 2.5);
+        worldGroup.add(bahodir);
+
+        // Orqada saf tortgan Temuriy navkarlar
+        for (let i = -4; i <= 4; i++) {
+            const guard = createWarriorMesh({ tunicColor: 0x154360, hatColor: 0xd4a347 });
+            guard.position.set(i * 1.6, 0, -2);
+            guard.rotation.y = Math.PI;
+            worldGroup.add(guard);
+        }
+
+        // Uzoqda Balx qal'asi devori
+        const palisade = new THREE.Mesh(
+            new THREE.BoxGeometry(28, 3.0, 0.9),
+            new THREE.MeshLambertMaterial({ color: 0x795548 })
+        );
+        palisade.position.set(0, 1.5, -24);
+        worldGroup.add(palisade);
+
+        const enemyFlag = createBanner(0x7b241c, false);
+        enemyFlag.position.set(-4, 0, -23);
+        worldGroup.add(enemyFlag);
+
+        GameState.enemyCountInBattle = 14;
+        GameState.allyCountInBattle = GameState.alpsCount;
+        document.getElementById('council-enemy-count').textContent = GameState.enemyCountInBattle;
+        document.getElementById('council-ally-count').textContent = GameState.allyCountInBattle;
+        document.getElementById('war-council-modal').classList.remove('hidden');
+        updateHUD();
+    }
+
+    function startBattlePhase() {
+        document.getElementById('war-council-modal').classList.add('hidden');
+        GameState.sceneMode = 'battle';
+        AudioSys.horn();
+
+        if (GameState.selectedTactic === 'night') {
+            scene.background = new THREE.Color(0x101829);
+            scene.fog = new THREE.FogExp2(0x101829, 0.012);
+            ambientLight.color.setHex(0x6c85bd);
+            ambientLight.intensity = 0.55;
+        } else {
+            scene.background = new THREE.Color(0x87ceeb);
+            scene.fog = new THREE.FogExp2(0x9ccc65, 0.006);
+            ambientLight.color.setHex(0xfff5db);
+            ambientLight.intensity = 0.8;
+        }
+
+        playerGroup.position.set(0, 0, 8);
+        playerGroup.rotation.y = Math.PI;
+
+        let enemyTotal = GameState.enemyCountInBattle;
+        if (GameState.selectedTactic === 'volley') {
+            enemyTotal = Math.max(8, enemyTotal - 4);
+            showToast("🏹 O'qchilar yomg'iri 4 nafar g'animni safdan chiqardi!");
+        } else if (GameState.selectedTactic === 'flank') {
+            showToast("⚔️ To'lg'ama taktikasi: Navkarlar ikki qanotdan qurshab oldi!");
+        } else if (GameState.selectedTactic === 'night') {
+            showToast("🌙 Tungi bosqin: G'anim g'aflatda qoldi (+20% zarba)!");
+        } else {
+            showToast("⚔️ Kuch — adolatdadir! Olg'a, navkarlar!");
+        }
+
+        const spawnAllies = Math.min(GameState.allyCountInBattle, 16);
+        allies = [];
+        for (let i = 0; i < spawnAllies; i++) {
+            const w = createWarriorMesh({
+                tunicColor: i % 2 === 0 ? 0x154360 : 0x1f618d,
+                hatColor: 0xd4a347
+            });
+            if (GameState.selectedTactic === 'flank') {
+                const side = i % 2 === 0 ? -1 : 1;
+                w.position.set(side * (9 + (i % 4) * 1.5), 0, -2 + Math.floor(i / 2) * 2);
+            } else {
+                w.position.set(((i % 6) - 2.5) * 2.2, 0, 5 + Math.floor(i / 6) * 2.2);
+            }
+            worldGroup.add(w);
+            allies.push({
+                mesh: w,
+                warrior: w,
+                hp: 95,
+                maxHp: 95,
+                isMounted: false,
+                attackTimer: Math.random()
+            });
+        }
+
+        enemies = [];
+        for (let i = 0; i < enemyTotal; i++) {
+            const ew = createWarriorMesh({
+                tunicColor: 0x7b241c,
+                hatColor: 0x263238
+            });
+            ew.position.set(((i % 6) - 2.5) * 2.4, 0, -14 - Math.floor(i / 6) * 2.5);
+            worldGroup.add(ew);
+            enemies.push({
+                mesh: ew,
+                hp: 75,
+                maxHp: 75,
+                attackTimer: Math.random(),
+                isPatrol: false
+            });
+        }
+
+        updateHUD();
+    }
+
+    // ==========================================
+    // 9. JANG MEXANIKASI (Qilich, Kamon, AI)
+    // ==========================================
+    function triggerSwordAttack() {
+        if (GameState.attackCooldown > 0 || GameState.sceneMode === 'council') return;
+        GameState.attackCooldown = 0.42;
+        GameState.playerSwingAnim = 1.0;
+        AudioSys.swordSwing();
+
+        const forwardDir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerGroup.rotation.y);
+        const reach = GameState.isMounted ? 3.9 : 3.1;
+        let damage = GameState.isMounted ? 48 : 38;
+        if (GameState.selectedTactic === 'night' && GameState.sceneMode === 'battle') damage *= 1.2;
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            const toEnemy = new THREE.Vector3().subVectors(e.mesh.position, playerGroup.position);
+            const dist = toEnemy.length();
+            if (dist <= reach) {
+                toEnemy.normalize();
+                if (forwardDir.dot(toEnemy) > 0.15 || dist < 1.6) {
+                    damageEnemy(i, damage);
+                }
+            }
+        }
+    }
+
+    function triggerBowAttack() {
+        if (GameState.bowCooldown > 0 || GameState.sceneMode === 'council') return;
+        if (GameState.arrows <= 0) {
+            showToast("⚠️ Kamon o'qlari tugadi!");
+            return;
+        }
+        GameState.arrows--;
+        GameState.bowCooldown = 0.55;
+        AudioSys.bowShoot();
+        updateHUD();
+
+        const arrowMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 0.08, 1.1),
+            new THREE.MeshLambertMaterial({ color: 0xffd54f })
+        );
+        arrowMesh.position.copy(playerGroup.position);
+        arrowMesh.position.y += GameState.isMounted ? 2.2 : 1.5;
+        arrowMesh.rotation.y = playerGroup.rotation.y;
+        worldGroup.add(arrowMesh);
+
+        const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerGroup.rotation.y);
+        projectiles.push({
+            mesh: arrowMesh,
+            vel: dir.multiplyScalar(34),
+            life: 1.8,
+            fromPlayer: true
+        });
+    }
+
+    function damageEnemy(index, amount) {
+        const e = enemies[index];
+        if (!e) return;
+        e.hp -= amount;
+        AudioSys.hit();
+        spawnHitParticles(e.mesh.position, 0xd32f2f);
+
+        if (e.hp <= 0) {
+            worldGroup.remove(e.mesh);
+            enemies.splice(index, 1);
+
+            if (e.isPatrol) {
+                GameState.gold += 30;
+                AudioSys.coin();
+                showToast("🪙 G'anim yengildi! +30 Oltin dinor o'lja olindi.");
+                updateHUD();
+            } else if (GameState.sceneMode === 'battle' && enemies.length === 0) {
+                endBattle(true);
+            }
+        }
+    }
+
+    function spawnHitParticles(pos, colorHex) {
+        for (let i = 0; i < 6; i++) {
+            const p = new THREE.Mesh(
+                new THREE.BoxGeometry(0.16, 0.16, 0.16),
+                new THREE.MeshBasicMaterial({ color: colorHex })
+            );
+            p.position.copy(pos);
+            p.position.y += 1.2;
+            worldGroup.add(p);
+            particles.push({
+                mesh: p,
+                vel: new THREE.Vector3((Math.random() - 0.5) * 6, 2 + Math.random() * 4, (Math.random() - 0.5) * 6),
+                life: 0.45
+            });
+        }
+    }
+
+    function endBattle(victory) {
+        GameState.sceneMode = 'yurt';
+        const modal = document.getElementById('result-modal');
+        const title = document.getElementById('result-title');
+        const desc = document.getElementById('result-desc');
+        const icon = document.getElementById('result-icon');
+        const goldEl = document.getElementById('result-gold');
+        const alpsEl = document.getElementById('result-alps');
+
+        if (victory) {
+            GameState.balxConquered = true;
+            GameState.questStage = 3;
+            const reward = 180;
+            GameState.gold += reward;
+            GameState.alpsCount = Math.max(4, GameState.alpsCount - (12 - allies.length));
+            icon.textContent = "🏆";
+            title.textContent = "ZAFAR MUBORAK, AMIRIM!";
+            desc.textContent = "Temuriy navkarlar sherlardek jang qildi! Balx qal'asi endi uch halqali tug' ostida.";
+            goldEl.textContent = `+${reward} 🪙`;
+            AudioSys.coin();
+        } else {
+            GameState.hp = GameState.maxHp;
+            GameState.alpsCount = Math.max(5, GameState.alpsCount - 3);
+            icon.textContent = "🛡️";
+            title.textContent = "CHEKINISHGA MAJBUR BO'LDINGIZ";
+            desc.textContent = "G'anim kuchli keldi. O'rdagohga qaytib ko'proq Navkar yollang va qayta yurish qiling!";
+            goldEl.textContent = "+0 🪙";
+        }
+
+        alpsEl.textContent = GameState.alpsCount;
+        updateHUD();
+        modal.classList.remove('hidden');
+    }
+
+    // ==========================================
+    // 10. O'ZARO ALOQA VA DIALOG TIZIMI
+    // ==========================================
+    function updatePlayerMountVisuals() {
+        if (GameState.isMounted) {
+            playerHorse.visible = true;
+            playerWarrior.position.y = 1.25;
+            document.getElementById('hud-mode-tag').textContent = "Otda";
+            document.getElementById('mount-label').textContent = "Tushish";
+        } else {
+            playerHorse.visible = false;
+            playerWarrior.position.y = 0;
+            document.getElementById('hud-mode-tag').textContent = "Piyoda";
+            document.getElementById('mount-label').textContent = "Otga minish";
+        }
+    }
+
+    function openDialog(type) {
+        const modal = document.getElementById('dialog-modal');
+        const speaker = document.getElementById('dialog-speaker');
+        const role = document.getElementById('dialog-role');
+        const avatar = document.getElementById('dialog-avatar');
+        const body = document.getElementById('dialog-body');
+        const actions = document.getElementById('dialog-actions');
+        actions.innerHTML = '';
+
+        if (type === 'joku') {
+            avatar.textContent = "🧔";
+            speaker.textContent = "Joku Barlos";
+            role.textContent = "Amir Temurning sodiq amiri";
+
+            if (GameState.balxConquered) {
+                body.textContent = "\"Zafar muborak, Sohibqiron! Balx qal'asi fath etildi. Saltanat shon-shuhrati Movarounnahrga yoyildi!\"";
+            } else if (GameState.alpsCount < 15) {
+                GameState.questStage = 1;
+                body.textContent = `"Amirim! G'anim Balx qal'asida kuch to'plamoqda. Navkarlar sonini kamida 15 taga yetkazaylik (hozir ${GameState.alpsCount} ta) va yurish boshlaylik!"`;
+                const btnRecruit = document.createElement('button');
+                btnRecruit.className = "beylik-btn px-3 py-1.5 text-xs font-bold";
+                btnRecruit.textContent = "🛡️ +3 Navkar yollash (75 Oltin)";
+                btnRecruit.onclick = () => {
+                    recruitAlps(3);
+                    openDialog('joku');
+                };
+                actions.appendChild(btnRecruit);
+            } else {
+                GameState.questStage = 2;
+                body.textContent = `"Qo'shinimiz shay (${GameState.alpsCount} navkar)! Endi Movarounnahr dashtiga chiqib, Balx qal'asiga yurish boshlaylik, Amirim!"`;
+                const btnGo = document.createElement('button');
+                btnGo.className = "beylik-btn-red px-4 py-1.5 text-xs font-bold";
+                btnGo.textContent = "🐎 Dashtga chiqish";
+                btnGo.onclick = () => {
+                    modal.classList.add('hidden');
+                    loadSteppeScene();
+                };
+                actions.appendChild(btnGo);
+            }
+        } else if (type === 'bahodir') {
+            avatar.textContent = "⚔️";
+            speaker.textContent = "Chig'atoy Bahodiri";
+            role.textContent = "O'qchilar qo'mondoni";
+            body.textContent = "\"Sohibqiron, dasht janglarida 'To'lg'ama' (qanotlardan o'rash) usuli dushman safini parokanda qiladi. Kamon o'qlarini ham to'ldirib olaylikmi?\"";
+
+            const btnAmmo = document.createElement('button');
+            btnAmmo.className = "beylik-btn px-3 py-1.5 text-xs font-bold";
+            btnAmmo.textContent = "🏹 +20 O'q olish (20 Oltin)";
+            btnAmmo.onclick = () => {
+                if (GameState.gold >= 20) {
+                    GameState.gold -= 20;
+                    GameState.arrows += 20;
+                    AudioSys.coin();
+                    updateHUD();
+                    showToast("🏹 20 ta yangi o'q olindi!");
+                } else {
+                    showToast("⚠️ Oltin yetarli emas!");
+                }
+            };
+            actions.appendChild(btnAmmo);
+        }
+
+        updateHUD();
+        modal.classList.remove('hidden');
+    }
+
+    function recruitAlps(count = 1) {
+        const cost = count * 25;
+        if (GameState.gold >= cost) {
+            GameState.gold -= cost;
+            GameState.alpsCount += count;
+            if (GameState.alpsCount >= 15 && GameState.questStage < 2) {
+                GameState.questStage = 2;
+            }
+            AudioSys.coin();
+            showToast(`🛡️ +${count} Temuriy navkar saflarga qo'shildi! (Jami: ${GameState.alpsCount})`);
+            if (GameState.sceneMode === 'steppe') {
+                spawnAlliesSquad(Math.min(GameState.alpsCount, 8), GameState.isMounted);
+            }
+            updateHUD();
+        } else {
+            showToast("⚠️ Navkar yollash uchun oltin yetarli emas!");
+        }
+    }
+
+    // ==========================================
+    // 11. UI VA HUD YANGILASH
+    // ==========================================
+    let toastTimeout = null;
+    function showToast(msg) {
+        const el = document.getElementById('toast-banner');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function updateHUD() {
+        document.getElementById('hud-gold').textContent = GameState.gold;
+        document.getElementById('hud-alps').textContent = GameState.alpsCount;
+        document.getElementById('hud-arrows').textContent = GameState.arrows;
+        document.getElementById('hud-hp-text').textContent = `${Math.max(0, Math.round(GameState.hp))}`;
+        document.getElementById('hud-hp-bar').style.width = `${Math.max(0, (GameState.hp / GameState.maxHp) * 100)}%`;
+
+        const locEl = document.getElementById('hud-location');
+        const locIcon = document.getElementById('hud-location-icon');
+        const mountBtn = document.getElementById('btn-mount');
+
+        if (GameState.sceneMode === 'yurt') {
+            locIcon.textContent = "⛺";
+            locEl.textContent = "O'rdagoh • Amir Temur";
+            mountBtn.classList.add('hidden');
+        } else if (GameState.sceneMode === 'steppe') {
+            locIcon.textContent = "🌾";
+            locEl.textContent = "Movarounnahr dashti";
+            mountBtn.classList.remove('hidden');
+        } else if (GameState.sceneMode === 'council') {
+            locIcon.textContent = "🗺️";
+            locEl.textContent = "Urush Kengashi • Balx";
+            mountBtn.classList.add('hidden');
+        } else if (GameState.sceneMode === 'battle') {
+            locIcon.textContent = "⚔️";
+            locEl.textContent = `Janggah (G'anim: ${enemies.length})`;
+            mountBtn.classList.add('hidden');
+        }
+
+        const qText = document.getElementById('quest-text');
+        if (GameState.balxConquered) {
+            qText.textContent = "🏆 Balx qal'asi fath etildi!";
+        } else if (GameState.questStage === 0) {
+            qText.textContent = "Joku Barlos bilan kengashing.";
+        } else if (GameState.alpsCount < 15) {
+            qText.textContent = `Navkarlarni 15 ga yetkazing (${GameState.alpsCount}/15).`;
+        } else {
+            qText.textContent = "Dashtga chiqib Balx qal'asiga yurish qiling!";
+        }
+    }
+
+    // ==========================================
+    // 12. KONTROLLER (Multi-touch Joystik + Klaviatura)
+    // ==========================================
+    window.addEventListener('keydown', (e) => {
+        Input.keys[e.code] = true;
+        if (e.code === 'Space') triggerSwordAttack();
+        if (e.code === 'KeyR') triggerBowAttack();
+        if (e.code === 'KeyE') {
+            const btn = document.getElementById('btn-interact');
+            if (!btn.classList.contains('hidden')) btn.click();
+        }
+    });
+    window.addEventListener('keyup', (e) => {
+        Input.keys[e.code] = false;
+    });
+
+    // Multi-touch qo'llab-quvvatlovchi Virtual Joystik
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+
+    function handleJoyMove(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const maxDist = rect.width / 2 - 16;
+
+        let dx = clientX - centerX;
+        let dy = clientY - centerY;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > maxDist) {
+            dx = (dx / dist) * maxDist;
+            dy = (dy / dist) * maxDist;
+        }
+
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        Input.right = dx / maxDist;
+        Input.forward = -dy / maxDist;
+    }
+
+    function resetJoy() {
+        joyPointerId = null;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        Input.right = 0;
+        Input.forward = 0;
+    }
+
+    joyZone.addEventListener('pointerdown', (e) => {
+        if (joyPointerId !== null) return;
+        joyPointerId = e.pointerId;
+        joyZone.setPointerCapture(e.pointerId);
+        handleJoyMove(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId === joyPointerId) handleJoyMove(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointerup', (e) => {
+        if (e.pointerId === joyPointerId) resetJoy();
+    });
+    joyZone.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === joyPointerId) resetJoy();
+    });
+
+    // UI Tugma hodisalari
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+        requestLandscapeFullscreen();
+        AudioSys.init();
+        AudioSys.horn();
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-hud').classList.remove('hidden');
+        GameState.started = true;
+        loadYurtScene();
+    });
+
+    document.getElementById('btn-sword').addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        triggerSwordAttack();
+    });
+    document.getElementById('btn-bow').addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        triggerBowAttack();
+    });
+
+    document.getElementById('btn-mount').addEventListener('click', () => {
+        if (GameState.sceneMode !== 'steppe') return;
+        GameState.isMounted = !GameState.isMounted;
+        updatePlayerMountVisuals();
+        showToast(GameState.isMounted ? "🐎 Tulporingizga mindingiz!" : "🥾 Otdan tushdingiz.");
+    });
+
+    document.getElementById('btn-cam-toggle').addEventListener('click', () => {
+        GameState.cameraMode = (GameState.cameraMode + 1) % 2;
+        showToast(GameState.cameraMode === 0 ? "🎥 Kamera: Yaqin (3-shaxs)" : "🎥 Kamera: Strategik (Baland)");
+    });
+
+    document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
+        GameState.soundEnabled = !GameState.soundEnabled;
+        e.target.textContent = GameState.soundEnabled ? "🔊" : "🔇";
+    });
+
+    document.getElementById('nav-yurt').addEventListener('click', () => {
+        document.getElementById('war-council-modal').classList.add('hidden');
+        loadYurtScene();
+    });
+
+    document.getElementById('nav-steppe').addEventListener('click', () => {
+        document.getElementById('war-council-modal').classList.add('hidden');
+        loadSteppeScene();
+    });
+
+    document.getElementById('nav-recruit').addEventListener('click', () => recruitAlps(1));
+
+    document.getElementById('nav-march').addEventListener('click', () => {
+        openWarCouncil();
+    });
+
+    document.getElementById('btn-close-dialog').addEventListener('click', () => {
+        document.getElementById('dialog-modal').classList.add('hidden');
+    });
+
+    // Urush kengashi taktika tugmalari (Temuriylar harbiy san'ati)
+    const tacticDescriptions = {
+        frontal: {
+            desc: "▶ Markaziy zarba: Qalqonbardorlar bilan to'g'ridan-to'g'ri yorib kirish.",
+            quote: "\"Markazdan shiddat bilan zarba berib, g'anim safini ikkiga bo'lamiz, Amirim!\""
+        },
+        flank: {
+            desc: "▶ To'lg'ama (O'rash): Otliq va piyoda navkarlar ikki qanotdan qurshab oladi.",
+            quote: "\"Amirim, mashhur To'lg'ama usuli bilan ikki qanotdan o'raymiz!\""
+        },
+        volley: {
+            desc: "▶ O'qchilar yomg'iri: Hujumdan oldin 4 g'anim kamon o'qidan qulaydi.",
+            quote: "\"Avval kamonchilarimiz osmonni o'qqa to'ldirsin, so'ng qilich yalang'ochlaymiz!\""
+        },
+        night: {
+            desc: "▶ Tungi bosqin: Tunda kutilmagan hujum (+20% zarba kuchi).",
+            quote: "\"Tun qorong'usida bo'ridek bostirib kiramiz, tong otguncha qal'a bizniki bo'ladi!\""
+        }
+    };
+
+    document.querySelectorAll('.tactic-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tactic-btn').forEach(b => b.classList.remove('beylik-btn-active'));
+            btn.classList.add('beylik-btn-active');
+            const t = btn.getAttribute('data-tactic');
+            GameState.selectedTactic = t;
+            document.getElementById('council-tactic-desc').textContent = tacticDescriptions[t].desc;
+            document.getElementById('council-advisor-quote').textContent = tacticDescriptions[t].quote;
+        });
+    });
+
+    document.getElementById('btn-start-battle').addEventListener('click', startBattlePhase);
+    document.getElementById('btn-retreat-council').addEventListener('click', () => {
+        document.getElementById('war-council-modal').classList.add('hidden');
+        loadSteppeScene();
+    });
+
+    document.getElementById('btn-result-continue').addEventListener('click', () => {
+        document.getElementById('result-modal').classList.add('hidden');
+        loadYurtScene();
+    });
+
+    // ==========================================
+    // 13. ASOSIY ANIMATSIYA VA SIMULYATSIYA SIKLI
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        if (GameState.started) {
+            updatePlayerMovement(dt, elapsed);
+            updateAlliesAndEnemies(dt, elapsed);
+            updateProjectilesAndParticles(dt);
+            checkInteractables();
+            updateCamera(dt);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    function updatePlayerMovement(dt, elapsed) {
+        if (GameState.attackCooldown > 0) GameState.attackCooldown -= dt;
+        if (GameState.bowCooldown > 0) GameState.bowCooldown -= dt;
+
+        if (GameState.playerSwingAnim > 0) {
+            GameState.playerSwingAnim -= dt * 3.5;
+            playerWarrior.userData.swordPivot.rotation.x = Math.sin(GameState.playerSwingAnim * Math.PI) * 1.6;
+        } else {
+            playerWarrior.userData.swordPivot.rotation.x = 0;
+        }
+
+        if (GameState.sceneMode === 'council') return;
+
+        let moveForward = Input.forward;
+        let moveRight = Input.right;
+        if (Input.keys['KeyW'] || Input.keys['ArrowUp']) moveForward += 1;
+        if (Input.keys['KeyS'] || Input.keys['ArrowDown']) moveForward -= 1;
+        if (Input.keys['KeyD'] || Input.keys['ArrowRight']) moveRight += 1;
+        if (Input.keys['KeyA'] || Input.keys['ArrowLeft']) moveRight -= 1;
+
+        const moveVec = new THREE.Vector3(moveRight, 0, -moveForward);
+        if (moveVec.lengthSq() > 0.01) {
+            moveVec.normalize();
+            const speed = GameState.isMounted ? 13.8 : 7.4;
+            playerGroup.position.addScaledVector(moveVec, speed * dt);
+
+            const targetAngle = Math.atan2(moveVec.x, moveVec.z);
+            playerGroup.rotation.y = targetAngle;
+
+            const bob = Math.sin(elapsed * (GameState.isMounted ? 16 : 11)) * 0.12;
+            if (GameState.isMounted) {
+                playerHorse.position.y = Math.abs(bob);
+                playerWarrior.position.y = 1.25 + Math.abs(bob);
+            } else {
+                playerWarrior.userData.leftLeg.rotation.x = Math.sin(elapsed * 11) * 0.5;
+                playerWarrior.userData.rightLeg.rotation.x = -Math.sin(elapsed * 11) * 0.5;
+            }
+        } else {
+            playerWarrior.userData.leftLeg.rotation.x = 0;
+            playerWarrior.userData.rightLeg.rotation.x = 0;
+        }
+
+        if (GameState.sceneMode === 'yurt') {
+            const distFromCenter = Math.hypot(playerGroup.position.x, playerGroup.position.z);
+            if (distFromCenter > 11.4) {
+                const angle = Math.atan2(playerGroup.position.z, playerGroup.position.x);
+                playerGroup.position.x = Math.cos(angle) * 11.4;
+                playerGroup.position.z = Math.sin(angle) * 11.4;
+            }
+        }
+    }
+
+    function updateAlliesAndEnemies(dt, elapsed) {
+        if (GameState.sceneMode !== 'steppe' && GameState.sceneMode !== 'battle') return;
+
+        allies.forEach((ally, idx) => {
+            if (ally.attackTimer > 0) ally.attackTimer -= dt;
+
+            let nearestEnemy = null;
+            let minDist = GameState.sceneMode === 'battle' ? 60 : 14;
+            enemies.forEach(e => {
+                const d = ally.mesh.position.distanceTo(e.mesh.position);
+                if (d < minDist) {
+                    minDist = d;
+                    nearestEnemy = e;
+                }
+            });
+
+            if (nearestEnemy) {
+                const dir = new THREE.Vector3().subVectors(nearestEnemy.mesh.position, ally.mesh.position);
+                const dist = dir.length();
+                dir.normalize();
+                ally.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                if (dist > 2.1) {
+                    ally.mesh.position.addScaledVector(dir, 6.2 * dt);
+                } else if (ally.attackTimer <= 0) {
+                    ally.attackTimer = 1.1 + Math.random() * 0.4;
+                    const eIdx = enemies.indexOf(nearestEnemy);
+                    if (eIdx !== -1) damageEnemy(eIdx, 22);
+                }
+            } else {
+                const row = Math.floor(idx / 3) + 1;
+                const col = (idx % 3) - 1;
+                const offset = new THREE.Vector3(col * 2.5, 0, -row * 2.8)
+                    .applyAxisAngle(new THREE.Vector3(0, 1, 0), playerGroup.rotation.y);
+                const targetPos = new THREE.Vector3().addVectors(playerGroup.position, offset);
+                const toTarget = new THREE.Vector3().subVectors(targetPos, ally.mesh.position);
+                if (toTarget.length() > 1.2) {
+                    toTarget.normalize();
+                    ally.mesh.position.addScaledVector(toTarget, 7.5 * dt);
+                    ally.mesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+                }
+            }
+        });
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            const enemy = enemies[i];
+            if (enemy.attackTimer > 0) enemy.attackTimer -= dt;
+
+            let targetPos = playerGroup.position;
+            let targetAlly = null;
+            let minDist = enemy.mesh.position.distanceTo(playerGroup.position);
+
+            allies.forEach(a => {
+                const d = enemy.mesh.position.distanceTo(a.mesh.position);
+                if (d < minDist) {
+                    minDist = d;
+                    targetPos = a.mesh.position;
+                    targetAlly = a;
+                }
+            });
+
+            const aggroRange = GameState.sceneMode === 'battle' ? 80 : 16;
+            if (minDist < aggroRange) {
+                const dir = new THREE.Vector3().subVectors(targetPos, enemy.mesh.position);
+                const dist = dir.length();
+                dir.normalize();
+                enemy.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                if (dist > 2.1) {
+                    enemy.mesh.position.addScaledVector(dir, 5.2 * dt);
+                } else if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = 1.35;
+                    if (targetAlly) {
+                        targetAlly.hp -= 18;
+                        if (targetAlly.hp <= 0) {
+                            worldGroup.remove(targetAlly.mesh);
+                            allies.splice(allies.indexOf(targetAlly), 1);
+                        }
+                    } else {
+                        GameState.hp -= 12;
+                        AudioSys.hit();
+                        updateHUD();
+                        if (GameState.hp <= 0) {
+                            endBattle(false);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function updateProjectilesAndParticles(dt) {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+            const p = projectiles[i];
+            p.life -= dt;
+            p.mesh.position.addScaledVector(p.vel, dt);
+
+            let hit = false;
+            for (let j = enemies.length - 1; j >= 0; j--) {
+                if (p.mesh.position.distanceTo(enemies[j].mesh.position) < 1.6) {
+                    damageEnemy(j, 48);
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit || p.life <= 0) {
+                worldGroup.remove(p.mesh);
+                projectiles.splice(i, 1);
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.life -= dt;
+            pt.vel.y -= 14 * dt;
+            pt.mesh.position.addScaledVector(pt.vel, dt);
+            if (pt.life <= 0) {
+                worldGroup.remove(pt.mesh);
+                particles.splice(i, 1);
+            }
+        }
+    }
+
+    function checkInteractables() {
+        const btn = document.getElementById('btn-interact');
+        const label = document.getElementById('interact-label');
+        let found = null;
+
+        for (const item of interactables) {
+            if (playerGroup.position.distanceTo(item.mesh.position) <= item.range) {
+                found = item;
+                break;
+            }
+        }
+
+        if (found && GameState.sceneMode !== 'council' && GameState.sceneMode !== 'battle') {
+            label.textContent = found.label;
+            btn.classList.remove('hidden');
+            btn.onclick = () => {
+                if (found.type === 'joku' || found.type === 'bahodir') openDialog(found.type);
+                else if (found.type === 'exit_steppe') loadSteppeScene();
+                else if (found.type === 'enter_yurt') loadYurtScene();
+                else if (found.type === 'balx_raid') openWarCouncil();
+            };
+        } else {
+            btn.classList.add('hidden');
+        }
+    }
+
+    function updateCamera(dt) {
+        const targetPos = new THREE.Vector3();
+        const lookAtPos = new THREE.Vector3();
+
+        if (GameState.sceneMode === 'council') {
+            targetPos.set(-4.5, 6.2, 11.5);
+            lookAtPos.set(1.5, 1.2, -4.0);
+        } else if (GameState.sceneMode === 'yurt') {
+            targetPos.set(playerGroup.position.x * 0.7, 4.4, playerGroup.position.z + 6.2);
+            lookAtPos.set(playerGroup.position.x * 0.5, 1.6, playerGroup.position.z - 4.5);
+        } else if (GameState.cameraMode === 1) {
+            targetPos.set(playerGroup.position.x, 16, playerGroup.position.z + 15);
+            lookAtPos.set(playerGroup.position.x, 1, playerGroup.position.z - 3);
+        } else {
+            const dist = GameState.isMounted ? 7.2 : 5.8;
+            const height = GameState.isMounted ? 3.8 : 3.1;
+            const backVec = new THREE.Vector3(0, 0, -dist).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerGroup.rotation.y);
+            targetPos.copy(playerGroup.position).add(backVec);
+            targetPos.y += height;
+            lookAtPos.copy(playerGroup.position).add(new THREE.Vector3(0, 1.8, 0));
+        }
+
+        camera.position.lerp(targetPos, Math.min(1, dt * 6.5));
+        camera.lookAt(lookAtPos);
+    }
+
+    window.onload = function () {
+        checkOrientation();
+        animate();
+    };
+    </script>
+</body>
+</html>
+
