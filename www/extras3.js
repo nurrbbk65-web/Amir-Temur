@@ -245,17 +245,25 @@
       '#x3b button{width:42px;height:42px;border-radius:12px;border:1px solid #c9a227;background:rgba(40,28,12,.82);color:#ffe08a;font-size:20px;line-height:1;padding:0}' +
       '#x3h{position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:8999;background:rgba(30,20,8,.72);color:#ffe9b0;border:1px solid #8a6d1b;border-radius:10px;padding:3px 10px;font:12px/1.35 sans-serif;max-width:78vw;text-align:center;pointer-events:none}' +
       '#x3m{position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:9100}' +
-      '#x3m .box{background:#2a1d0c;border:2px solid #c9a227;border-radius:14px;color:#f3e3b5;font:13px/1.45 sans-serif;width:min(92vw,520px);max-height:88vh;overflow:auto;padding:12px}' +
+      '#x3m .box{background:#2a1d0c;border:2px solid #c9a227;border-radius:14px;color:#f3e3b5;font:13px/1.45 sans-serif;width:min(92vw,520px);max-height:82vh;overflow:auto;padding:12px;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
       '#x3m h3{margin:0 0 6px;font-size:16px;color:#ffe08a}' +
-      '.x3btn{background:#7a5a14;border:1px solid #e0b93c;color:#fff3c9;border-radius:8px;padding:6px 10px;margin:2px;font-size:13px}' +
+      '#x3m input[type=range]{touch-action:none}' +
+      '.x3btn{background:#7a5a14;border:1px solid #e0b93c;color:#fff3c9;border-radius:8px;padding:6px 10px;margin:2px;font-size:13px;touch-action:manipulation}' +
       '.x3btn.g{background:#1e6b3a}.x3btn.r{background:#8b2a22}.x3btn[disabled]{opacity:.4}' +
       '.x3row{display:flex;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(201,162,39,.25);padding:5px 0;flex-wrap:wrap}' +
       '#x3t{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:9200;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none}' +
-      '#x3t div{background:rgba(20,14,6,.9);color:#ffe9b0;border:1px solid #c9a227;border-radius:10px;padding:5px 12px;font:13px sans-serif;max-width:86vw;text-align:center}';
+      '#x3t div{background:rgba(20,14,6,.9);color:#ffe9b0;border:1px solid #c9a227;border-radius:10px;padding:5px 12px;font:13px sans-serif;max-width:86vw;text-align:center}' +
+      '#x3map{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,3,.8);z-index:9300;touch-action:none}' +
+      '#x3map .x3map-wrap{background:#2a1d0c;border:2px solid #c9a227;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;max-height:96vh;font:12px sans-serif;color:#f3e3b5;touch-action:pan-y}' +
+      '#x3map .x3map-top{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between}' +
+      '#x3map .x3map-top b{color:#ffe08a;font-size:14px}' +
+      '#x3map #x3map-info{font-size:11px;color:#d8c08a;flex:1;text-align:center}' +
+      '#x3map canvas{border:2px solid #d4a347;border-radius:8px;background:#dcc998;display:block;max-width:92vw}' +
+      '#x3map .x3map-legend{font-size:10px;color:#d8c08a;text-align:center}';
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
     var b = document.createElement('div'); b.id = 'x3b';
-    b.innerHTML = '<button data-a="panel" data-p="temur">👑</button><button data-a="panel" data-p="cmd">⚔️</button><button data-a="panel" data-p="camp">🏕️</button><button data-a="speed" id="x3sp" style="display:none">⏩</button>';
+    b.innerHTML = '<button data-a="panel" data-p="temur">👑</button><button data-a="map">🗺️</button><button data-a="panel" data-p="cmd">⚔️</button><button data-a="panel" data-p="camp">🏕️</button><button data-a="speed" id="x3sp" style="display:none">⏩</button>';
     var h = document.createElement('div'); h.id = 'x3h';
     var m = document.createElement('div'); m.id = 'x3m'; m.innerHTML = '<div class="box" id="x3box"></div>';
     var t = document.createElement('div'); t.id = 't3'; t.id = 'x3t';
@@ -271,6 +279,7 @@
       if (el && !el.disabled) onAct(el.getAttribute('data-a'), el);
     }
     b.addEventListener('click', act); m.addEventListener('click', act);
+    m.addEventListener('click', function (e) { if (e.target === m && ST.panel) closeModal(); });
     m.addEventListener('input', function (e) { if (ST.panel === 'setup') updSetup(); });
   }
   function toast(msg, ms) {
@@ -278,8 +287,14 @@
     var d = document.createElement('div'); d.textContent = msg; t.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, ms || 3500);
   }
-  function showModal(html) { $('x3box').innerHTML = html; $('x3m').style.display = 'flex'; }
-  function closeModal() { ST.panel = null; $('x3m').style.display = 'none'; }
+  function showModal(html) {
+    $('x3box').innerHTML = '<div style="position:sticky;top:-12px;margin:-12px -12px 6px;padding:6px 8px;background:#2a1d0c;display:flex;justify-content:flex-end;z-index:3;border-bottom:1px solid rgba(201,162,39,.35)">' + btn('close', '✕ Yopish') + '</div>' + html;
+    $('x3m').style.display = 'flex';
+  }
+  function closeModal() {
+    var was = ST.panel; ST.panel = null; $('x3m').style.display = 'none';
+    if (was === 'order' || was === 'setup') ST.orderSnooze = T + 25;
+  }
   function btn(a, txt, attrs, cls) { return '<button class="x3btn ' + (cls || '') + '" data-a="' + a + '" ' + (attrs || '') + '>' + txt + '</button>'; }
 
   /* ---------- BUYRUQ TIZIMI (Amir Temur) ---------- */
@@ -294,7 +309,7 @@
     return { type: 'campaign', text: R.name + 'ga yurish qil (kamida ' + need + ' jangchi)', R: R, need: need };
   }
   function announce() {
-    if (ST.deployed || ST.panel) return;
+    if (ST.deployed || ST.panel || T < (ST.orderSnooze || 0)) return;
     var o = nextOrder();
     var key = o.type + (o.R ? o.R.id : '') + ST.camps.length;
     if (key === ST.lastKey) return;
@@ -363,6 +378,7 @@
   function onAct(a, el) {
     var id = el.getAttribute('data-id');
     if (a === 'panel') { if (ST.panel === el.getAttribute('data-p')) closeModal(); else openPanel(el.getAttribute('data-p')); }
+    else if (a === 'map') openWorldMap();
     else if (a === 'close') closeModal();
     else if (a === 'speed') { ST.fast = !ST.fast; toast(ST.fast ? '⏩ Yurish tezlashtirildi' : '▶️ Oddiy tezlik', 1500); }
     else if (a === 'goto') {
@@ -653,6 +669,133 @@
     $('x3h').innerHTML = s;
   }
 
+  /* ---------- DUNYO XARITASI ---------- */
+  var MAPR = 4400, mapEl = null, mapCv = null, mapTimer = null, mapBlobs = null;
+  function mapXY(x, z, W) {
+    var pad = 22, half = W / 2 - pad, k = half / MAPR;
+    return { x: W / 2 + clamp(x * k, -half, half), y: W / 2 + clamp(z * k, -half, half) };
+  }
+  function ensureMapUI() {
+    if (mapEl) return;
+    mapEl = document.createElement('div'); mapEl.id = 'x3map';
+    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Saltanat xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 🏔️ Tog\'lar (davlatga bossangiz — tez safar)</div></div>';
+    document.body.appendChild(mapEl);
+    mapCv = mapEl.querySelector('#x3map-cv');
+    mapEl.querySelector('#x3map-close').addEventListener('click', closeWorldMap);
+    mapEl.addEventListener('click', function (e) { if (e.target === mapEl) closeWorldMap(); });
+    ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'].forEach(function (ev) {
+      mapEl.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
+    });
+    mapCv.addEventListener('click', function (e) {
+      var rect = mapCv.getBoundingClientRect(), W = rect.width;
+      var px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * W;
+      var best = null, bd = 1e9;
+      REALMS.forEach(function (R) {
+        var p = mapXY(R.x, R.z, W), d = Math.hypot(p.x - px, p.y - py);
+        if (d < bd) { bd = d; best = R; }
+      });
+      if (best && bd < 34) {
+        teleport(best.gx, best.gz); closeWorldMap();
+        toast('📍 ' + best.city + ' darvozasi oldidasiz', 3000);
+      }
+    });
+    mapBlobs = [];
+    for (var i = 0; i < 90; i++) mapBlobs.push({ x: rnd(-MAPR, MAPR), z: rnd(-MAPR, MAPR), r: rnd(120, 520), c: Math.random() < 0.5 ? 'rgba(120,140,70,.16)' : 'rgba(170,145,90,.18)' });
+  }
+  function drawWorldMap() {
+    if (!mapEl || mapEl.style.display === 'none') return;
+    var size = Math.max(220, Math.floor(Math.min(window.innerWidth * 0.9, window.innerHeight * 0.72)));
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (mapCv._sz !== size + 'x' + dpr) {
+      mapCv._sz = size + 'x' + dpr; mapCv.style.width = mapCv.style.height = size + 'px';
+      mapCv.width = mapCv.height = Math.floor(size * dpr);
+    }
+    var g = mapCv.getContext('2d'), W = size, H = size;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#dcc998'; g.fillRect(0, 0, W, H);
+    var grad = g.createRadialGradient(W / 2, H / 2, W * 0.08, W / 2, H / 2, W * 0.72);
+    grad.addColorStop(0, 'rgba(255,246,214,.55)'); grad.addColorStop(1, 'rgba(120,95,50,.35)');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    mapBlobs.forEach(function (b) {
+      var p = mapXY(b.x, b.z, W);
+      g.fillStyle = b.c; g.beginPath(); g.arc(p.x, p.y, b.r / (2 * MAPR) * W, 0, 7); g.fill();
+    });
+    g.strokeStyle = 'rgba(90,70,35,.22)'; g.lineWidth = 1;
+    for (var gi = 1; gi < 4; gi++) {
+      var q = W * gi / 4;
+      g.beginPath(); g.moveTo(q, 2); g.lineTo(q, H - 2); g.moveTo(2, q); g.lineTo(W - 2, q); g.stroke();
+    }
+    for (var m = 0; m < 48; m++) {
+      var a = m / 48 * Math.PI * 2, d = 4080 + (m % 3) * 100;
+      var p = mapXY(Math.cos(a) * d, Math.sin(a) * d, W);
+      if (p.x < 6 || p.x > W - 6 || p.y < 6 || p.y > H - 6) continue;
+      g.fillStyle = '#7f8c8d'; g.beginPath(); g.moveTo(p.x, p.y - 7); g.lineTo(p.x + 6, p.y + 4); g.lineTo(p.x - 6, p.y + 4); g.closePath(); g.fill();
+    }
+    REALMS.forEach(function (R) {
+      var p = mapXY(R.x, R.z, W), conq = !!ST.conquered[R.id];
+      var col = '#' + ('000000' + R.col.toString(16)).slice(-6);
+      var ux = R.x / R.dist, uz = R.z / R.dist;
+      var lx = clamp(p.x + ux * 22, 42, W - 42), ly = clamp(p.y + uz * 22, 18, H - 16);
+      g.strokeStyle = 'rgba(60,45,20,.45)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(lx, ly); g.stroke();
+      g.fillStyle = col; g.globalAlpha = 0.22; g.beginPath(); g.arc(p.x, p.y, 20, 0, 7); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = conq ? '#27ae60' : col; g.strokeStyle = '#2b1d0c'; g.lineWidth = 2;
+      g.beginPath(); g.arc(p.x, p.y, 8, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#fff3c9'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('🏰', p.x, p.y + 1);
+      g.font = 'bold 11px sans-serif'; g.fillStyle = '#2b1d0c'; g.textBaseline = 'alphabetic';
+      g.fillText(R.name, lx, ly - 2);
+      g.font = '9px sans-serif'; g.fillStyle = conq ? '#17692f' : '#5a4424';
+      g.fillText((conq ? '✔ ' : '') + R.city, lx, ly + 9);
+    });
+    ST.camps.forEach(function (c) {
+      var p = mapXY(c.x, c.z, W);
+      g.fillStyle = '#8a5a14'; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(p.x, p.y - 8); g.lineTo(p.x + 8, p.y + 6); g.lineTo(p.x - 8, p.y + 6); g.closePath(); g.fill(); g.stroke();
+      g.font = '10px sans-serif'; g.fillStyle = '#3a2a12'; g.textAlign = 'center'; g.fillText('Lager', p.x, p.y + 18);
+    });
+    if (ST.deployed && ST.deployed.col) {
+      var cp = mapXY(ST.deployed.col.position.x, ST.deployed.col.position.z, W);
+      g.fillStyle = '#c0392b'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cp.x, cp.y, 6, 0, 7); g.fill(); g.stroke();
+    }
+    var pp = pPos(), pl = mapXY(pp.x, pp.z, W);
+    var pg = gv('playerGroup'), rot = pg ? pg.rotation.y : 0;
+    g.save(); g.translate(pl.x, pl.y); g.rotate(Math.PI - rot);
+    g.fillStyle = '#ffd54f'; g.strokeStyle = '#2b1d0c'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    g.font = 'bold 14px sans-serif'; g.fillStyle = '#5a4424'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText('N', W / 2, 17);
+    var info = mapEl.querySelector('#x3map-info');
+    if (info) info.textContent = 'Siz: ' + Math.round(pp.x) + ', ' + Math.round(pp.z) + ' · Davlatlar: ' + Object.keys(ST.conquered).length + '/' + REALMS.length;
+  }
+  function openWorldMap() {
+    ensureMapUI();
+    var old = gv('mapModal'); if (old) { old.classList.add('hidden'); old.classList.remove('flex'); old.style.display = 'none'; }
+    mapEl.style.display = 'flex';
+    drawWorldMap(); clearInterval(mapTimer); mapTimer = setInterval(drawWorldMap, 250);
+  }
+  function closeWorldMap() {
+    if (mapEl) mapEl.style.display = 'none';
+    clearInterval(mapTimer); mapTimer = null;
+  }
+  function hookMapButton() {
+    ensureMapUI();
+    var oldBtn = gv('mapBtn');
+    if (oldBtn && oldBtn.parentNode && !oldBtn.__x3Map) {
+      var nb = oldBtn.cloneNode(true); nb.__x3Map = true;
+      oldBtn.parentNode.replaceChild(nb, oldBtn);
+      nb.addEventListener('click', function (e) { e.preventDefault(); openWorldMap(); });
+    }
+    window.addEventListener('keydown', function (e) {
+      if (e.code === 'KeyM' && (typeof GameState === 'undefined' || GameState.started)) {
+        e.stopImmediatePropagation();
+        if (mapEl.style.display === 'flex') closeWorldMap(); else openWorldMap();
+      }
+    }, true);
+  }
+
   /* ---------- ASOSIY SIKL ---------- */
   var hudT = 0, annT = 0;
   function update(dt) {
@@ -669,7 +812,7 @@
   }
 
   function init() {
-    load(); injectUI();
+    load(); injectUI(); hookMapButton();
     root = new THREE.Group(); root.name = 'extras3'; scene.add(root);
     buildRealms(); makeWorld(); spawnCmds();
     ST.camps.forEach(function (c) { buildCamp(c.x, c.z, false); });
