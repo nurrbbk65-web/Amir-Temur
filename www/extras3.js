@@ -817,7 +817,11 @@
     buildRealms(); makeWorld(); spawnCmds();
     ST.camps.forEach(function (c) { buildCamp(c.x, c.z, false); });
     ready = true; updHud();
-    window.__X3 = { realms: REALMS, state: ST, cmds: CMDS, camps: CAMPS, scene: scene };
+    window.__X3 = {
+      realms: REALMS, state: ST, cmds: CMDS, camps: CAMPS, scene: scene, root: root,
+      openPanel: openPanel, closePanel: closeModal, teleport: teleport, toast: toast,
+      openSetup: function (id) { ST.setup = { realm: id }; openPanel('setup'); }
+    };
     toast('🏰 extras3 yuklandi: katta xarita, davlatlar, lagerlar', 4000);
   }
 })();

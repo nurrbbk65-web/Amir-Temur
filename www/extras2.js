@@ -414,9 +414,9 @@ function tick(dt) {
     updateWife(dt);
   }
   daylight();
-  if (GameState.hunger < 25 && !warnHunger) { warnHunger = true; showToast("🍖 Qorningiz och! Bozordan yoki uydan ovqatlaning."); }
+  if (GameState.hunger < 25 && !warnHunger) { warnHunger = true; showToast("🍖 Qorningiz och! Bozordan ovqat oling."); }
   if (GameState.hunger > 40) warnHunger = false;
-  if (GameState.energy < 25 && !warnEnergy) { warnEnergy = true; showToast('💤 Charchadingiz. Chodirda uxlab dam oling.'); }
+  if (GameState.energy < 25 && !warnEnergy) { warnEnergy = true; showToast('💤 Charchadingiz. Qasrdagi yotoqxonada uxlab dam oling.'); }
   if (GameState.energy > 50) warnEnergy = false;
   hudAcc += dt;
   if (hudAcc > 0.25) { hudAcc = 0; renderNeeds(); updateHUD(); }
