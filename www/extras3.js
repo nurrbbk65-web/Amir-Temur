@@ -198,19 +198,46 @@
     return 0;
   }
 
-  var origRender = THREE.WebGLRenderer.prototype.render;
-  THREE.WebGLRenderer.prototype.render = function (s, c) {
+  /* Three.js r128 da renderer.render har bir nusxaning o'zida (own property)
+     bo'ladi, prototipda emas. Shuning uchun mavjud renderer nusxasini ham,
+     kelajakda yaratiladigan rendererlarni ham to'g'ri o'rab olamiz. */
+  function onRender(r, s, c) {
     if (!scene && s && s.isScene && c && c.isCamera) {
-      scene = s; camera = c; renderer = this;
+      scene = s; camera = c; renderer = r;
       try { init(); } catch (e) { console.error('extras3 init:', e); toast('extras3 xato: ' + e.message, 8000); }
     }
-    if (ready && s === scene && this === renderer) {
+    if (ready && s === scene && r === renderer) {
       camera = c;
       var n = performance.now(), dt = Math.min(0.1, (n - lastT) / 1000); lastT = n; T += dt;
       try { update(dt); } catch (e) { if (!update.err) { update.err = 1; console.error('extras3 update:', e); } }
     }
-    return origRender.apply(this, arguments);
-  };
+  }
+  function hookRenderer(r) {
+    if (!r || r.__x3Hooked || typeof r.render !== 'function') return;
+    var orig = r.render;
+    r.__x3Hooked = true;
+    r.render = function (s, c) {
+      onRender(this, s, c);
+      return orig.apply(this, arguments);
+    };
+  }
+  var existingRenderer = gv('renderer');
+  if (existingRenderer) hookRenderer(existingRenderer);
+  else {
+    var tries = 0;
+    var hookTimer = setInterval(function () {
+      var r = gv('renderer');
+      if (r) { hookRenderer(r); clearInterval(hookTimer); }
+      else if (++tries > 50) clearInterval(hookTimer);
+    }, 100);
+  }
+  if (THREE.WebGLRenderer && THREE.WebGLRenderer.prototype && typeof THREE.WebGLRenderer.prototype.render === 'function') {
+    var protoRender = THREE.WebGLRenderer.prototype.render;
+    THREE.WebGLRenderer.prototype.render = function (s, c) {
+      if (!this.__x3Hooked) onRender(this, s, c);
+      return protoRender.apply(this, arguments);
+    };
+  }
 
   /* ---------- UI ---------- */
   function injectUI() {
