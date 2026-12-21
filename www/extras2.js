@@ -1,4 +1,4 @@
-/* extras2.js — avtomatik gorizontal, xarita, uxlash/ovqat, bozor, shaxsiy chodir va xotin */
+/* extras2.js — avtomatik gorizontal, xarita, uxlash/ovqat, bozor, shaxsiy chodir va oshpaza */
 
 GameState.hunger = 80; GameState.energy = 100; GameState.hour = 8; GameState.day = 1; GameState.sleeping = false;
 const HOME = { x: 0, z: 44 };
@@ -162,7 +162,7 @@ loadSteppeScene = function () {
   if (old) interactables.push({ mesh: old.mesh, range: old.range, type: 'bozor2', label: "Bozor: meva, non, kabob, o'q", action: () => openMarket() });
   const tent = makeHomeTent();
   worldGroup.add(tent);
-  interactables.push({ mesh: tent, range: 7.5, type: 'home', label: 'Shaxsiy chodirim (xotinim bilan)', action: loadHomeScene });
+  interactables.push({ mesh: tent, range: 7.5, type: 'home', label: 'Shaxsiy chodirim', action: loadHomeScene });
 };
 
 function loadHomeScene() {
@@ -239,7 +239,7 @@ function loadHomeScene() {
     { mesh: door, range: 4, label: 'Chodirdan chiqish', action: exitHome },
     { mesh: bed, range: 4.5, label: 'Yotoq: uxlash (kechqurun)', action: trySleep },
     { mesh: cloth, range: 3.5, label: 'Dasturxon: ovqatlanish', action: eatAtHome },
-    { mesh: wifeMesh, range: 3, label: 'Xotin bilan gaplashish', action: talkWife }
+    { mesh: wifeMesh, range: 3, label: 'Oshpaza bilan gaplashish', action: talkWife }
   );
 
   playerGroup.position.set(0, 0, 6);
@@ -259,9 +259,9 @@ function eatAtHome() {
     W.meal = false;
     GameState.hunger = Math.min(100, GameState.hunger + 80);
     AudioSys.coin(); renderNeeds();
-    showToast('🍲 Xotin bilan palov yedingiz. Qorin to\'ydi (+80)!');
+    showToast('🍲 Oshpaza palov tayyorladi. Qorin to\'ydi (+80)!');
   } else {
-    showToast('🍽️ Dasturxon bo\'sh. Xotiningiz 14:00–18:00 orasida kechki ovqat tayyorlaydi.');
+    showToast('🍽️ Dasturxon bo\'sh. Oshpaza 14:00–18:00 orasida kechki ovqat tayyorlaydi.');
   }
 }
 
@@ -272,7 +272,7 @@ function talkWife() {
     '"Dashtda shamol sovuq, issiq kiyinib yuring."',
     '"Charchadingizmi? Kech bo\'lsa yotoqda dam oling."'
   ];
-  showToast('👩 Xotin: ' + lines[Math.floor(Math.random() * lines.length)]);
+  showToast('👩‍🍳 Oshpaza: ' + lines[Math.floor(Math.random() * lines.length)]);
 }
 
 function trySleep() {
@@ -298,11 +298,11 @@ function trySleep() {
     playerGroup.rotation.set(0, Math.PI, 0);
     playerGroup.position.set(-2, 0, -0.5);
     GameState.sleeping = false;
-    showToast(`☀️ Yangi kun! Kun ${GameState.day}. Xotiningiz bilan yaxshi dam oldingiz.`);
+    showToast(`☀️ Yangi kun! Kun ${GameState.day}. Yaxshi dam oldingiz.`);
   }, 4200);
 }
 
-// ---------- Xotin: bozorga borib, kelib ovqat pishiradi, kechqurun uxlaydi ----------
+// ---------- Oshpaza: bozorga borib, kelib ovqat pishiradi, kechqurun uxlaydi ----------
 function setPhase(p) { W.phase = p; W.t = 0; if (p === 'leave') W.from = W.pos.clone(); }
 function lerpPos(a, b, u) {
   wifeMesh.position.lerpVectors(a, b, Math.min(1, u));
@@ -311,10 +311,10 @@ function lerpPos(a, b, u) {
 function shopDone() {
   if (GameState.gold >= 16) {
     GameState.gold -= 16; W.failed = false; AudioSys.coin(); updateHUD();
-    showToast("👩 Xotiningiz bozordan go'sht va non oldi (−16 🪙)");
+    showToast("👩‍🍳 Oshpaza bozordan go'sht va non oldi (−16 🪙)");
   } else {
     W.failed = true; W.cookedDay = GameState.day;
-    showToast("👩 Oltin yetmadi, xotiningiz bo'sh qaytdi.");
+    showToast("👩‍🍳 Oltin yetmadi, oshpaza bo'sh qaytdi.");
   }
 }
 function updateWife(dt) {
@@ -359,7 +359,7 @@ function updateWife(dt) {
       if (W.t >= 15) {
         m.userData.body.rotation.z = 0;
         W.meal = true; W.cookedDay = GameState.day; setPhase('idle');
-        showToast('🍲 Xotiningiz palov tayyorladi! Dasturxonga keling.');
+        showToast('🍲 Oshpaza palov tayyorladi! Dasturxonga keling.');
       }
       break;
     case 'sleep':

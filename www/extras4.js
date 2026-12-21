@@ -680,8 +680,14 @@
     camera.position.set(0, Math.min(H - 1.3, 6.2 + pLevel() * 0.5), Math.min((hd - 7) + 8.2, hd - 1.4));
     camera.lookAt(0, 1.7, (hd - 7) - 5);
 
+    if (window.__X6 && window.__X6.onPalaceLoaded) {
+      try {
+        window.__X6.onPalaceLoaded({ lv: lv, dims: dims, hw: hw, hd: hd, H: H, wallColor: wallC, floorColor: floorC, trimColor: trimC, carpetColor: carpetC });
+      } catch (e) { console.error('extras6 palace:', e); }
+    }
+
     updateHUD();
-    showToast(pInfo().icon + ' ' + pInfo().name + ' taxt zali. Vazir, savdogar va sarkarda bilan gaplashing!');
+    showToast(pInfo().icon + ' ' + pInfo().name + ' taxt zali. Vazir, savdogar va sarkarda bilan gaplashing! O\'ng tomondagi eshik — Oila xonasi.');
   }
 
   /* ---------- SAHNA: DASHTDAGI QASR VA QISHLOQ ---------- */
@@ -957,6 +963,9 @@
   window.__K4 = {
     state: K, openPanel: openKingdomPanel, closePanel: closeKingdomPanel,
     loadPalace: loadRoyalScene, upgradeVillage: upgradeVillage, upgradePalace: upgradePalace,
-    states: STATES, goods: GOODS, villages: VILLAGES, palaces: PALACES
+    states: STATES, goods: GOODS, villages: VILLAGES, palaces: PALACES,
+    save: saveK,
+    setPalaceBounds: function (b) { if (b) palaceBounds = b; },
+    getPalaceBounds: function () { return palaceBounds; }
   };
 })();

@@ -798,7 +798,7 @@
   function ensureMapUI() {
     if (mapEl) return;
     mapEl = document.createElement('div'); mapEl.id = 'x3map';
-    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Temuriylar xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 👑 Samarqand (poytaxt) · 🌊 Dengiz va daryolar (davlatga bosing — tez safar)</div></div>';
+    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Temuriylar xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 👑 Samarqand (poytaxt) · 🌊 Dengiz va daryolar · ⚔️ Boshqa davlat qo\'shini (davlatga bosing — tez safar)</div></div>';
     document.body.appendChild(mapEl);
     mapCv = mapEl.querySelector('#x3map-cv');
     mapEl.querySelector('#x3map-close').addEventListener('click', closeWorldMap);
@@ -1006,6 +1006,7 @@
     g.fillStyle = '#ffd54f'; g.strokeStyle = '#2b1d0c'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(0, -ps); g.lineTo(ps * 0.72, ps * 0.8); g.lineTo(0, ps * 0.4); g.lineTo(-ps * 0.72, ps * 0.8); g.closePath(); g.fill(); g.stroke();
     g.restore();
+    if (window.__X6 && window.__X6.drawMapExtras) { try { window.__X6.drawMapExtras(g, W, s, mapXY, REALMS, ST); } catch (e) {} }
     var info = mapEl.querySelector('#x3map-info');
     if (info) info.textContent = 'Davlatlar: ' + Object.keys(ST.conquered).length + '/' + REALMS.length;
   }
