@@ -129,15 +129,21 @@
   }
 
   /* ---------- MA'LUMOTLAR ---------- */
+  // Haqiqiy geografik koordinatalar (lon, lat) -> o'yin dunyosi (x, z).
+  // Markaz: Samarqand (66.96E, 39.65N). 1 birlik ≈ 0.74 km.
+  var GEO = { lon0: 66.96, lat0: 39.65, sx: 115.65, sz: 150.28 };
+  function geoToWorld(lon, lat) {
+    return { x: (lon - GEO.lon0) * GEO.sx, z: -(lat - GEO.lat0) * GEO.sz };
+  }
   var REALMS = [
-    { id: 'xorazm', name: 'Xorazm', city: 'Urganch', ang: 300, dist: 1100, str: 700, col: 0x16a085, vill: ['Hazorasp', 'Kat'] },
-    { id: 'moguliston', name: "Mo'g'uliston", city: 'Olmaliq', ang: 40, dist: 1400, str: 1000, col: 0x2e86c1, vill: ['Kuchar', 'Turfon'] },
-    { id: 'eron', name: 'Eron', city: 'Isfahon', ang: 235, dist: 1900, str: 2000, col: 0x1e8449, vill: ['Kashon', 'Yazd'] },
-    { id: 'oltinorda', name: "Oltin O'rda", city: 'Saroy', ang: 350, dist: 2100, str: 2200, col: 0xd4ac0d, vill: ['Astraxon', 'Bulg\'or'] },
-    { id: 'gruziya', name: 'Gruziya', city: 'Tiflis', ang: 275, dist: 2600, str: 1800, col: 0x7d3c98, vill: ['Gori', 'Kutaisi'] },
-    { id: 'hindiston', name: 'Hindiston', city: 'Dehli', ang: 125, dist: 2700, str: 4000, col: 0xe67e22, vill: ['Multon', 'Lohur'] },
-    { id: 'misr', name: 'Misr (Mamluklar)', city: 'Dimashq', ang: 225, dist: 3600, str: 4200, col: 0x2c3e50, vill: ['Halab', 'Hamo'] },
-    { id: 'usmonli', name: 'Usmonlilar', city: 'Ankara', ang: 255, dist: 3900, str: 5000, col: 0x922b21, vill: ['Sivas', 'Bursa'] }
+    { id: 'xorazm', name: 'Xorazm', short: 'Xorazm', city: 'Urganch', lon: 60.63, lat: 41.55, lab: [-52, 18], str: 700, col: 0x16a085, vill: ['Hazorasp', 'Kat'] },
+    { id: 'moguliston', name: "Mo'g'uliston", short: "Mo'g'uliston", city: 'Olmaliq', lon: 80.5, lat: 43.9, lab: [54, -14], str: 1000, col: 0x2e86c1, vill: ['Kuchar', 'Turfon'] },
+    { id: 'eron', name: 'Eron', short: 'Eron', city: 'Isfahon', lon: 51.67, lat: 32.65, lab: [54, 16], str: 2000, col: 0x1e8449, vill: ['Kashon', 'Yazd'] },
+    { id: 'oltinorda', name: "Oltin O'rda", short: "Oltin O'rda", city: 'Saroy', lon: 47.5, lat: 47.2, lab: [-52, -14], str: 2200, col: 0xd4ac0d, vill: ['Astraxon', 'Bulg\'or'] },
+    { id: 'gruziya', name: 'Gruziya', short: 'Gruziya', city: 'Tiflis', lon: 44.8, lat: 41.7, lab: [56, -14], str: 1800, col: 0x7d3c98, vill: ['Gori', 'Kutaisi'] },
+    { id: 'hindiston', name: 'Hindiston', short: 'Hindiston', city: 'Dehli', lon: 77.21, lat: 28.61, lab: [50, 16], str: 4000, col: 0xe67e22, vill: ['Multon', 'Lohur'] },
+    { id: 'misr', name: 'Misr (Mamluklar)', short: 'Misr', city: 'Dimashq', lon: 36.29, lat: 33.51, lab: [52, 18], str: 4200, col: 0x2c3e50, vill: ['Halab', 'Hamo'] },
+    { id: 'usmonli', name: 'Usmonlilar', short: 'Usmonlilar', city: 'Ankara', lon: 32.85, lat: 39.93, lab: [50, 24], str: 5000, col: 0x922b21, vill: ['Sivas', 'Bursa'] }
   ];
   var VOFF = [[150, 60], [-140, -90]];
   var CMDS = [
@@ -255,11 +261,11 @@
       '#x3t div{background:rgba(20,14,6,.9);color:#ffe9b0;border:1px solid #c9a227;border-radius:10px;padding:5px 12px;font:13px sans-serif;max-width:86vw;text-align:center}' +
       '#x3map{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,3,.8);z-index:9300;touch-action:none}' +
       '#x3map .x3map-wrap{background:#2a1d0c;border:2px solid #c9a227;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;max-height:96vh;font:12px sans-serif;color:#f3e3b5;touch-action:pan-y}' +
-      '#x3map .x3map-top{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between}' +
-      '#x3map .x3map-top b{color:#ffe08a;font-size:14px}' +
+      '#x3map .x3map-top{display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between;flex-wrap:wrap}' +
+      '#x3map .x3map-top b{color:#ffe08a;font-size:13px}' +
       '#x3map #x3map-info{font-size:11px;color:#d8c08a;flex:1;text-align:center}' +
       '#x3map canvas{border:2px solid #d4a347;border-radius:8px;background:#dcc998;display:block;max-width:92vw}' +
-      '#x3map .x3map-legend{font-size:10px;color:#d8c08a;text-align:center}';
+      '#x3map .x3map-legend{font-size:10px;color:#d8c08a;text-align:center;max-width:92vw;line-height:1.35}';
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
     var b = document.createElement('div'); b.id = 'x3b';
@@ -492,9 +498,17 @@
   }
   function buildRealms() {
     REALMS.forEach(function (R) {
-      var a = R.ang * Math.PI / 180;
-      R.x = Math.sin(a) * R.dist; R.z = -Math.cos(a) * R.dist;
-      var ux = -R.x / R.dist, uz = -R.z / R.dist;
+      if (typeof R.lon === 'number' && typeof R.lat === 'number') {
+        var w = geoToWorld(R.lon, R.lat);
+        R.x = w.x; R.z = w.z;
+      } else {
+        var a = R.ang * Math.PI / 180;
+        R.x = Math.sin(a) * R.dist; R.z = -Math.cos(a) * R.dist;
+      }
+      var len = Math.hypot(R.x, R.z) || 1;
+      R.dist = len;
+      R.ang = Math.atan2(R.x, -R.z) * 180 / Math.PI;
+      var ux = -R.x / len, uz = -R.z / len;
       R.gx = R.x + ux * 80; R.gz = R.z + uz * 80;
       R.vills = []; buildCity(R);
       for (var i = 0; i < 2; i++) buildVillage(R, R.vill[i], R.x + VOFF[i][0], R.z + VOFF[i][1]);
@@ -669,16 +683,122 @@
     $('x3h').innerHTML = s;
   }
 
-  /* ---------- DUNYO XARITASI ---------- */
-  var MAPR = 4400, mapEl = null, mapCv = null, mapTimer = null, mapBlobs = null;
+  /* ---------- DUNYO XARITASI (Temuriylar davri, XIV–XV asrlar) ---------- */
+  var MAPR = 4400, mapEl = null, mapCv = null, mapTimer = null, mapBase = null;
   function mapXY(x, z, W) {
     var pad = 22, half = W / 2 - pad, k = half / MAPR;
     return { x: W / 2 + clamp(x * k, -half, half), y: W / 2 + clamp(z * k, -half, half) };
   }
+  function mapGeo(lon, lat, W) { var w = geoToWorld(lon, lat); return mapXY(w.x, w.z, W); }
+  function hexCol(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+  function rgbaCol(n, a) { return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  function roundRectPath(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+  function fillGeoPoly(g, pts, W) {
+    g.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      var p = mapGeo(pts[i][0], pts[i][1], W);
+      if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+    }
+    g.closePath();
+  }
+  function strokeGeoLine(g, pts, W) {
+    g.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      var p = mapGeo(pts[i][0], pts[i][1], W);
+      if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+    }
+  }
+  function pillLayout(g, cx, cy, text, fs, bold, W) {
+    g.font = (bold ? 'bold ' : '') + fs + 'px sans-serif';
+    var tw = g.measureText(text).width, w = tw + fs * 1.25, h = fs + 7;
+    var x = clamp(cx - w / 2, 10, W - w - 10), y = clamp(cy - h / 2, 10, W - h - 10);
+    return { x: x, y: y, w: w, h: h, cx: x + w / 2, cy: y + h / 2, text: text, fs: fs, bold: bold };
+  }
+  function paintPill(g, b, bg, border, color) {
+    roundRectPath(g, b.x, b.y, b.w, b.h, 4);
+    g.fillStyle = bg; g.fill();
+    g.strokeStyle = border; g.lineWidth = 1.4; g.stroke();
+    g.font = (b.bold ? 'bold ' : '') + b.fs + 'px sans-serif';
+    g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(b.text, b.cx, b.cy + 0.5);
+  }
+
+  var MAP_SEAS = [
+    [[29, 36.8], [31, 37.2], [34, 36.8], [36.2, 36.2], [35.8, 34], [34.5, 32], [32, 31.2], [29.5, 31.5], [29, 33]],
+    [[29, 41.2], [32, 42.2], [36, 42], [40, 41.5], [41.5, 42.5], [41, 44.5], [38, 45.5], [34, 46], [31, 45.8], [29, 44.5]],
+    [[47.2, 47.2], [49.5, 47.3], [52, 46.6], [53.4, 44.5], [53.2, 41], [52, 38.2], [50.5, 36.8], [49, 37.8], [48.3, 40.5], [47.2, 43.2], [46.8, 45.5]],
+    [[58.2, 46.4], [60, 46.8], [61.8, 46.3], [61.8, 44.8], [60.5, 43.6], [58.8, 44.2]],
+    [[47.5, 30.5], [50, 29.5], [53, 27.5], [56.5, 26.5], [57, 25.5], [54.5, 25.8], [51.5, 27.8], [48.5, 29.6]],
+    [[32.5, 30], [34.5, 28], [37, 24], [40, 19], [43, 12.8], [43.6, 12.2], [42, 13.5], [39.5, 18], [36.5, 23], [33.5, 28], [31.5, 30]],
+    [[43.5, 11.5], [45, 12.8], [50, 14.5], [54, 17.5], [57.5, 22], [60.5, 24], [64, 24.8], [67.5, 24], [70.5, 21.5], [73.5, 16.5], [76.5, 10.2], [72, 10.2], [60, 10.2], [52, 10.2], [51, 11], [48, 11.8], [45, 11.5]],
+    [[79.5, 10.2], [96, 10.2], [97, 15], [96, 19], [93.5, 21.5], [90.5, 22], [88, 20.5], [85, 19], [82, 16], [80, 13]]
+  ];
+  var MAP_RIVERS = [
+    [[72.8, 37.6], [71, 37.6], [69.5, 37.3], [67.5, 37.2], [65.5, 37.8], [63.5, 39.2], [62, 40.8], [60.8, 42.2], [59.8, 43.8], [59.4, 44.4]],
+    [[72.5, 40.8], [70.5, 40.4], [68.5, 40.2], [66, 40.9], [64, 42], [62.2, 43.5], [61, 45], [60.5, 45.8]],
+    [[40, 58], [43, 54], [45.5, 50.5], [47, 47.5], [47.8, 46.3]],
+    [[40, 38.5], [42, 36.5], [44, 34], [46, 31.5], [48, 30.2]],
+    [[74, 36], [72.5, 33.5], [71, 30.5], [69.5, 28], [68, 25.5], [67.3, 24.2]],
+    [[78.5, 30.5], [80.5, 28], [83, 25.8], [86, 24.5], [88.5, 23]],
+    [[31, 31.2], [31.5, 27], [32.5, 22], [33.5, 17], [33, 12]]
+  ];
+  var MAP_RIVER_LABELS = [
+    { t: 'Amudaryo', lon: 62, lat: 43.2, rot: -0.45 },
+    { t: 'Volga', lon: 43.2, lat: 52.2, rot: -0.7 },
+    { t: 'Ind', lon: 70.2, lat: 29.6, rot: -1.0 },
+    { t: 'Ganga', lon: 86, lat: 24.5, rot: -0.35 },
+    { t: 'Nil', lon: 31.8, lat: 24.5, rot: -1.35 }
+  ];
+  var MAP_MOUNTAINS = [
+    [[45, 37], [47, 35], [49, 32.5], [51, 30], [53, 28]],
+    [[39, 43.5], [42, 43.2], [45, 42.5], [48, 41.8]],
+    [[48, 36.2], [50.5, 36.5], [53, 36.6], [55.5, 36.8]],
+    [[55, 38], [57, 37.8], [59, 37.2], [61, 36.5]],
+    [[64, 35], [66, 35.5], [68, 35.8], [70, 36.5]],
+    [[70, 39], [72, 39.5], [74, 40.5], [76, 41.5], [78, 42], [80, 42.5]],
+    [[73, 34], [76, 32.5], [79, 30.5], [82, 29.5], [85, 28.5], [88, 28]],
+    [[57, 54], [58.5, 57], [59.5, 60], [60, 63]]
+  ];
+  var MAP_DESERTS = [
+    [59.5, 39.2, 2.6, 1.8], [63.5, 42.2, 2.4, 1.5], [54.5, 33.5, 2.8, 1.7], [58, 31.5, 1.5, 1.3],
+    [48.5, 20.5, 4, 2], [71, 26, 1.8, 2], [97, 43, 5, 2]
+  ];
+  var MAP_REGIONS = [
+    { t: 'MOVAROUNNAHR', lon: 72.5, lat: 42.2, sz: 10.5 },
+    { t: 'XUROSON', lon: 59.5, lat: 34.8, sz: 9.5 },
+    { t: 'ERON', lon: 57.5, lat: 33.2, sz: 10.5 },
+    { t: 'DASHTI QIPCHOQ', lon: 56, lat: 51, sz: 10.5 },
+    { t: "MO'G'ULISTON", lon: 85, lat: 49, sz: 9.5 },
+    { t: 'HINDISTON', lon: 80.5, lat: 22.5, sz: 10.5 },
+    { t: 'ARABISTON', lon: 45.5, lat: 23.5, sz: 9.5 },
+    { t: 'TIBET', lon: 88, lat: 33.5, sz: 9.5 },
+    { t: 'RUS YURTLARI', lon: 42, lat: 55, sz: 9.5 }
+  ];
+  var MAP_SEALABELS = [
+    { t: 'KASPIY DENGIZI', lon: 50.2, lat: 45.4, rot: 0 },
+    { t: 'OROL DENGIZI', lon: 60.2, lat: 45.3, rot: 0 },
+    { t: 'QORA DENGIZ', lon: 34.5, lat: 43.6, rot: 0 },
+    { t: "O'RTA DENGIZ", lon: 32.5, lat: 35.2, rot: 0 },
+    { t: "FORS QO'LTIG'I", lon: 52.5, lat: 27.5, rot: 0.5 },
+    { t: 'QIZIL DENGIZ', lon: 37.5, lat: 21, rot: 1.1 },
+    { t: 'ARAB DENGIZI', lon: 63, lat: 17, rot: 0 },
+    { t: "BENGAL QO'LTIG'I", lon: 88, lat: 15.5, rot: 0 },
+    { t: 'HIND OKEANI', lon: 62, lat: 11.8, rot: 0 }
+  ];
+
   function ensureMapUI() {
     if (mapEl) return;
     mapEl = document.createElement('div'); mapEl.id = 'x3map';
-    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Saltanat xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 🏔️ Tog\'lar (davlatga bossangiz — tez safar)</div></div>';
+    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Temuriylar xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 👑 Samarqand (poytaxt) · 🌊 Dengiz va daryolar (davlatga bosing — tez safar)</div></div>';
     document.body.appendChild(mapEl);
     mapCv = mapEl.querySelector('#x3map-cv');
     mapEl.querySelector('#x3map-close').addEventListener('click', closeWorldMap);
@@ -687,88 +807,207 @@
       mapEl.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
     });
     mapCv.addEventListener('click', function (e) {
-      var rect = mapCv.getBoundingClientRect(), W = rect.width;
-      var px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * W;
+      var rect = mapCv.getBoundingClientRect(), W = rect.width, H = rect.height;
+      var px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * H;
       var best = null, bd = 1e9;
       REALMS.forEach(function (R) {
         var p = mapXY(R.x, R.z, W), d = Math.hypot(p.x - px, p.y - py);
         if (d < bd) { bd = d; best = R; }
       });
-      if (best && bd < 34) {
+      if (best && bd < Math.max(24, W * 0.055)) {
         teleport(best.gx, best.gz); closeWorldMap();
         toast('📍 ' + best.city + ' darvozasi oldidasiz', 3000);
       }
     });
-    mapBlobs = [];
-    for (var i = 0; i < 90; i++) mapBlobs.push({ x: rnd(-MAPR, MAPR), z: rnd(-MAPR, MAPR), r: rnd(120, 520), c: Math.random() < 0.5 ? 'rgba(120,140,70,.16)' : 'rgba(170,145,90,.18)' });
+  }
+
+  function buildMapBase(W, dpr) {
+    var c = document.createElement('canvas');
+    c.width = c.height = Math.floor(W * dpr);
+    c._sz = W + 'x' + dpr;
+    var g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var s = W / 560, i, j;
+    var fz = function (n) { return Math.max(8, n * s); };
+    // pergament
+    g.fillStyle = '#e6d4a4'; g.fillRect(0, 0, W, W);
+    var grad = g.createRadialGradient(W * 0.44, W * 0.4, W * 0.05, W * 0.5, W * 0.5, W * 0.72);
+    grad.addColorStop(0, 'rgba(255,248,222,.58)');
+    grad.addColorStop(0.6, 'rgba(226,203,150,.20)');
+    grad.addColorStop(1, 'rgba(100,75,38,.40)');
+    g.fillStyle = grad; g.fillRect(0, 0, W, W);
+    var seed = 1357911;
+    function mr() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (i = 0; i < Math.floor(W * W / 190); i++) {
+      var sx = mr() * W, sy = mr() * W, sr = 0.4 + mr() * 1.4;
+      g.fillStyle = mr() < 0.5 ? 'rgba(120,92,48,.10)' : 'rgba(255,250,228,.16)';
+      g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.fill();
+    }
+    // graticule
+    g.strokeStyle = 'rgba(105,80,42,.13)'; g.lineWidth = 1; g.setLineDash([2, 5]);
+    for (var lo = 30; lo <= 100; lo += 10) { strokeGeoLine(g, [[lo, 10.2], [lo, 69]], W); g.stroke(); }
+    for (var la = 20; la <= 60; la += 10) { strokeGeoLine(g, [[29, la], [105, la]], W); g.stroke(); }
+    g.setLineDash([]);
+    // dengizlar
+    g.fillStyle = '#9ec4c0'; g.strokeStyle = '#4f7f82'; g.lineWidth = Math.max(1, 1.25 * s); g.lineJoin = 'round';
+    MAP_SEAS.forEach(function (pts) { fillGeoPoly(g, pts, W); g.fill(); g.stroke(); });
+    // cho'llar
+    g.fillStyle = 'rgba(148,110,56,.34)';
+    MAP_DESERTS.forEach(function (d) {
+      for (j = 0; j < 85; j++) {
+        var ang = mr() * Math.PI * 2, rad = Math.sqrt(mr());
+        var dp = mapGeo(d[0] + Math.cos(ang) * d[2] * rad, d[1] + Math.sin(ang) * d[3] * rad, W);
+        g.beginPath(); g.arc(dp.x, dp.y, Math.max(0.7, 1.05 * s), 0, 7); g.fill();
+      }
+    });
+    // daryolar
+    MAP_RIVERS.forEach(function (pts) {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      strokeGeoLine(g, pts, W); g.strokeStyle = 'rgba(250,245,220,.35)'; g.lineWidth = Math.max(2.2, 3.4 * s); g.stroke();
+      strokeGeoLine(g, pts, W); g.strokeStyle = '#3d7d90'; g.lineWidth = Math.max(1.1, 1.7 * s); g.stroke();
+    });
+    // tog'lar
+    var mh = Math.max(4.2, 7.2 * s), mw = Math.max(3.4, 5.6 * s);
+    MAP_MOUNTAINS.forEach(function (pts) {
+      for (var k = 0; k < pts.length - 1; k++) {
+        var a = mapGeo(pts[k][0], pts[k][1], W), b = mapGeo(pts[k + 1][0], pts[k + 1][1], W);
+        var len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(len / Math.max(5, 7.5 * s)));
+        for (j = 0; j <= n; j++) {
+          var t = j / n, mx = a.x + (b.x - a.x) * t + Math.sin((k * 9 + j) * 1.7) * 1.6 * s;
+          var my = a.y + (b.y - a.y) * t + Math.cos((k * 7 + j) * 1.3) * 1.6 * s;
+          var hh = mh * (0.78 + 0.28 * ((j + k) % 3 === 0 ? 1 : 0));
+          g.beginPath(); g.moveTo(mx, my - hh); g.lineTo(mx + mw, my + hh * 0.55); g.lineTo(mx - mw, my + hh * 0.55); g.closePath();
+          g.fillStyle = '#a8875d'; g.fill(); g.strokeStyle = '#60482b'; g.lineWidth = Math.max(0.7, 0.9 * s); g.stroke();
+          g.beginPath(); g.moveTo(mx, my - hh); g.lineTo(mx + mw * 0.42, my - hh * 0.28); g.lineTo(mx - mw * 0.42, my - hh * 0.28); g.closePath();
+          g.fillStyle = 'rgba(250,246,232,.85)'; g.fill();
+        }
+      }
+    });
+    // hudud nomlari
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    MAP_REGIONS.forEach(function (r) {
+      var p = mapGeo(r.lon, r.lat, W);
+      g.save(); g.translate(p.x, p.y); if (r.rot) g.rotate(r.rot);
+      g.font = 'bold ' + fz(r.sz || 10) + 'px serif';
+      g.lineWidth = Math.max(2, 2.6 * s); g.strokeStyle = 'rgba(244,232,202,.45)'; g.strokeText(r.t, 0, 0);
+      g.fillStyle = 'rgba(92,64,28,.58)'; g.fillText(r.t, 0, 0);
+      g.restore();
+    });
+    // daryo nomlari
+    g.font = 'italic ' + fz(8.6) + 'px serif';
+    MAP_RIVER_LABELS.forEach(function (r) {
+      var p = mapGeo(r.lon, r.lat, W);
+      g.save(); g.translate(p.x, p.y); g.rotate(r.rot || 0);
+      g.lineWidth = Math.max(2, 2.4 * s); g.strokeStyle = 'rgba(240,232,206,.6)'; g.strokeText(r.t, 0, 0);
+      g.fillStyle = 'rgba(38,98,116,.9)'; g.fillText(r.t, 0, 0);
+      g.restore();
+    });
+    // dengiz nomlari
+    g.font = 'italic ' + fz(9.6) + 'px serif';
+    MAP_SEALABELS.forEach(function (r) {
+      var p = mapGeo(r.lon, r.lat, W);
+      g.save(); g.translate(p.x, p.y); g.rotate(r.rot || 0);
+      g.lineWidth = Math.max(2.2, 2.8 * s); g.strokeStyle = 'rgba(238,230,204,.55)'; g.strokeText(r.t, 0, 0);
+      g.fillStyle = 'rgba(27,86,104,.88)'; g.fillText(r.t, 0, 0);
+      g.restore();
+    });
+    // kompas
+    var cx = W - Math.max(34, 44 * s), cy = Math.max(34, 44 * s), cr = Math.max(15, 21 * s);
+    g.save(); g.translate(cx, cy);
+    g.beginPath(); g.arc(0, 0, cr + 5, 0, 7); g.fillStyle = 'rgba(246,236,208,.9)'; g.fill();
+    g.strokeStyle = '#7a5a14'; g.lineWidth = 1.4; g.stroke();
+    for (i = 0; i < 8; i++) {
+      var aa = i * Math.PI / 4 - Math.PI / 2, ln = (i % 2 === 0) ? cr : cr * 0.62;
+      g.save(); g.rotate(aa);
+      g.beginPath(); g.moveTo(0, -ln); g.lineTo(cr * 0.22, 0); g.lineTo(0, cr * 0.12); g.lineTo(-cr * 0.22, 0); g.closePath();
+      g.fillStyle = (i % 2 === 0) ? '#8c2a1e' : '#c9962c'; g.fill();
+      g.strokeStyle = 'rgba(60,38,12,.55)'; g.lineWidth = 0.8; g.stroke();
+      g.restore();
+    }
+    g.beginPath(); g.arc(0, 0, cr * 0.16, 0, 7); g.fillStyle = '#f4e3b4'; g.fill(); g.strokeStyle = '#6b4a12'; g.stroke();
+    g.font = 'bold ' + fz(11.5) + 'px serif'; g.fillStyle = '#4a3210'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('N', 0, -cr - 10);
+    g.restore();
+    // hoshiya
+    g.strokeStyle = 'rgba(108,76,28,.7)'; g.lineWidth = Math.max(1.6, 2 * s); g.strokeRect(4, 4, W - 8, W - 8);
+    g.strokeStyle = 'rgba(212,163,71,.85)'; g.lineWidth = 1; g.strokeRect(7.5, 7.5, W - 15, W - 15);
+    return c;
   }
   function drawWorldMap() {
     if (!mapEl || mapEl.style.display === 'none') return;
-    var size = Math.max(220, Math.floor(Math.min(window.innerWidth * 0.9, window.innerHeight * 0.72)));
+    var size = Math.max(230, Math.floor(Math.min(window.innerWidth * 0.92, window.innerHeight * 0.78)));
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (mapCv._sz !== size + 'x' + dpr) {
       mapCv._sz = size + 'x' + dpr; mapCv.style.width = mapCv.style.height = size + 'px';
       mapCv.width = mapCv.height = Math.floor(size * dpr);
     }
-    var g = mapCv.getContext('2d'), W = size, H = size;
+    if (!mapBase || mapBase._sz !== size + 'x' + dpr) mapBase = buildMapBase(size, dpr);
+    var g = mapCv.getContext('2d'), W = size, H = size, s = W / 560, compact = W < 420;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(mapBase, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#dcc998'; g.fillRect(0, 0, W, H);
-    var grad = g.createRadialGradient(W / 2, H / 2, W * 0.08, W / 2, H / 2, W * 0.72);
-    grad.addColorStop(0, 'rgba(255,246,214,.55)'); grad.addColorStop(1, 'rgba(120,95,50,.35)');
-    g.fillStyle = grad; g.fillRect(0, 0, W, H);
-    mapBlobs.forEach(function (b) {
-      var p = mapXY(b.x, b.z, W);
-      g.fillStyle = b.c; g.beginPath(); g.arc(p.x, p.y, b.r / (2 * MAPR) * W, 0, 7); g.fill();
-    });
-    g.strokeStyle = 'rgba(90,70,35,.22)'; g.lineWidth = 1;
-    for (var gi = 1; gi < 4; gi++) {
-      var q = W * gi / 4;
-      g.beginPath(); g.moveTo(q, 2); g.lineTo(q, H - 2); g.moveTo(2, q); g.lineTo(W - 2, q); g.stroke();
-    }
-    for (var m = 0; m < 48; m++) {
-      var a = m / 48 * Math.PI * 2, d = 4080 + (m % 3) * 100;
-      var p = mapXY(Math.cos(a) * d, Math.sin(a) * d, W);
-      if (p.x < 6 || p.x > W - 6 || p.y < 6 || p.y > H - 6) continue;
-      g.fillStyle = '#7f8c8d'; g.beginPath(); g.moveTo(p.x, p.y - 7); g.lineTo(p.x + 6, p.y + 4); g.lineTo(p.x - 6, p.y + 4); g.closePath(); g.fill();
-    }
+    // davlat hududlari shu'lası
     REALMS.forEach(function (R) {
-      var p = mapXY(R.x, R.z, W), conq = !!ST.conquered[R.id];
-      var col = '#' + ('000000' + R.col.toString(16)).slice(-6);
-      var ux = R.x / R.dist, uz = R.z / R.dist;
-      var lx = clamp(p.x + ux * 22, 42, W - 42), ly = clamp(p.y + uz * 22, 18, H - 16);
-      g.strokeStyle = 'rgba(60,45,20,.45)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(lx, ly); g.stroke();
-      g.fillStyle = col; g.globalAlpha = 0.22; g.beginPath(); g.arc(p.x, p.y, 20, 0, 7); g.fill(); g.globalAlpha = 1;
-      g.fillStyle = conq ? '#27ae60' : col; g.strokeStyle = '#2b1d0c'; g.lineWidth = 2;
-      g.beginPath(); g.arc(p.x, p.y, 8, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#fff3c9'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('🏰', p.x, p.y + 1);
-      g.font = 'bold 11px sans-serif'; g.fillStyle = '#2b1d0c'; g.textBaseline = 'alphabetic';
-      g.fillText(R.name, lx, ly - 2);
-      g.font = '9px sans-serif'; g.fillStyle = conq ? '#17692f' : '#5a4424';
-      g.fillText((conq ? '✔ ' : '') + R.city, lx, ly + 9);
+      var p = mapXY(R.x, R.z, W), rad = Math.max(18, 30 * s), conq = !!ST.conquered[R.id];
+      var grd = g.createRadialGradient(p.x, p.y, 2, p.x, p.y, rad);
+      grd.addColorStop(0, conq ? 'rgba(39,174,96,.34)' : rgbaCol(R.col, .30));
+      grd.addColorStop(1, conq ? 'rgba(39,174,96,0)' : rgbaCol(R.col, 0));
+      g.fillStyle = grd; g.beginPath(); g.arc(p.x, p.y, rad, 0, 7); g.fill();
     });
+    // Temuriylar poytaxti — Samarqand
+    var cp = mapXY(0, 0, W), crad = Math.max(22, 34 * s);
+    var cg = g.createRadialGradient(cp.x, cp.y, 2, cp.x, cp.y, crad);
+    cg.addColorStop(0, 'rgba(255,213,79,.55)'); cg.addColorStop(1, 'rgba(255,213,79,0)');
+    g.fillStyle = cg; g.beginPath(); g.arc(cp.x, cp.y, crad, 0, 7); g.fill();
+    var cr = Math.max(8, 10 * s);
+    g.fillStyle = '#d4a347'; g.strokeStyle = '#5a3a0a'; g.lineWidth = Math.max(1.6, 2 * s);
+    g.beginPath(); g.arc(cp.x, cp.y, cr, 0, 7); g.fill(); g.stroke();
+    g.font = Math.max(8, 11 * s) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#3d2606'; g.fillText('👑', cp.x, cp.y + 0.5);
+    var cfs = compact ? 8.5 : Math.max(9, 10.5 * s);
+    var cb = pillLayout(g, cp.x, cp.y + 24 * s, compact ? 'Samarqand' : 'Samarqand · Temuriylar', cfs, true, W);
+    paintPill(g, cb, 'rgba(255,244,201,.96)', '#9c6f20', '#5a3608');
+    // davlatlar
+    var fs = Math.max(7.5, 10.2 * s), mr = Math.max(5.5, 7.5 * s);
+    REALMS.forEach(function (R) {
+      var p = mapXY(R.x, R.z, W), conq = !!ST.conquered[R.id], col = hexCol(R.col);
+      g.fillStyle = conq ? '#27ae60' : col; g.strokeStyle = '#2b1d0c'; g.lineWidth = Math.max(1.4, 2 * s);
+      g.beginPath(); g.arc(p.x, p.y, mr, 0, 7); g.fill(); g.stroke();
+      g.font = Math.max(7.5, 9.2 * s) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#fff3c9'; g.fillText('🏰', p.x, p.y + 0.5);
+      var off = R.lab || [50, 14];
+      var txt = compact ? ((conq ? '✔ ' : '') + R.city) : ((conq ? '✔ ' : '') + R.city + ' · ' + (R.short || R.name));
+      var b = pillLayout(g, p.x + off[0] * s, p.y + off[1] * s, txt, fs, true, W);
+      g.strokeStyle = conq ? 'rgba(30,132,73,.65)' : rgbaCol(R.col, .65);
+      g.lineWidth = 1.2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(b.cx, b.cy); g.stroke();
+      paintPill(g, b, conq ? 'rgba(222,246,226,.94)' : 'rgba(248,238,212,.94)', conq ? '#1e8449' : col, conq ? '#17692f' : '#2b1d0c');
+    });
+    // lagerlar
     ST.camps.forEach(function (c) {
-      var p = mapXY(c.x, c.z, W);
+      var p = mapXY(c.x, c.z, W), ts = Math.max(4.5, 6 * s);
       g.fillStyle = '#8a5a14'; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(p.x, p.y - 8); g.lineTo(p.x + 8, p.y + 6); g.lineTo(p.x - 8, p.y + 6); g.closePath(); g.fill(); g.stroke();
-      g.font = '10px sans-serif'; g.fillStyle = '#3a2a12'; g.textAlign = 'center'; g.fillText('Lager', p.x, p.y + 18);
+      g.beginPath(); g.moveTo(p.x, p.y - ts); g.lineTo(p.x + ts, p.y + ts * 0.75); g.lineTo(p.x - ts, p.y + ts * 0.75); g.closePath(); g.fill(); g.stroke();
+      g.font = Math.max(7, 8.5 * s) + 'px sans-serif'; g.fillStyle = '#3a2a12'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillText('Lager', p.x, p.y + ts * 2.3 + 3);
     });
+    // yurishdagi qo'shin
     if (ST.deployed && ST.deployed.col) {
-      var cp = mapXY(ST.deployed.col.position.x, ST.deployed.col.position.z, W);
+      var dp = mapXY(ST.deployed.col.position.x, ST.deployed.col.position.z, W), dr = Math.max(4.5, 6 * s);
       g.fillStyle = '#c0392b'; g.strokeStyle = '#fff'; g.lineWidth = 2;
-      g.beginPath(); g.arc(cp.x, cp.y, 6, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.arc(dp.x, dp.y, dr, 0, 7); g.fill(); g.stroke();
     }
+    // o'yinchi
     var pp = pPos(), pl = mapXY(pp.x, pp.z, W);
-    var pg = gv('playerGroup'), rot = pg ? pg.rotation.y : 0;
+    var pg = gv('playerGroup'), rot = pg ? pg.rotation.y : 0, ps = Math.max(7, 9.5 * s);
+    var pgr = g.createRadialGradient(pl.x, pl.y, 1, pl.x, pl.y, ps * 2.4);
+    pgr.addColorStop(0, 'rgba(255,224,130,.6)'); pgr.addColorStop(1, 'rgba(255,224,130,0)');
+    g.fillStyle = pgr; g.beginPath(); g.arc(pl.x, pl.y, ps * 2.4, 0, 7); g.fill();
     g.save(); g.translate(pl.x, pl.y); g.rotate(Math.PI - rot);
     g.fillStyle = '#ffd54f'; g.strokeStyle = '#2b1d0c'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(0, -ps); g.lineTo(ps * 0.72, ps * 0.8); g.lineTo(0, ps * 0.4); g.lineTo(-ps * 0.72, ps * 0.8); g.closePath(); g.fill(); g.stroke();
     g.restore();
-    g.font = 'bold 14px sans-serif'; g.fillStyle = '#5a4424'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillText('N', W / 2, 17);
     var info = mapEl.querySelector('#x3map-info');
-    if (info) info.textContent = 'Siz: ' + Math.round(pp.x) + ', ' + Math.round(pp.z) + ' · Davlatlar: ' + Object.keys(ST.conquered).length + '/' + REALMS.length;
+    if (info) info.textContent = 'Davlatlar: ' + Object.keys(ST.conquered).length + '/' + REALMS.length;
   }
   function openWorldMap() {
     ensureMapUI();
