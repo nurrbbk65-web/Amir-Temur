@@ -311,7 +311,7 @@ cv.addEventListener('pointermove', e => {
 // Harakat kameraga nisbatan bo'lsin
 const _upm = updatePlayerMovement;
 updatePlayerMovement = function (dt, el) {
-  if (GameState.sceneMode === 'steppe' || GameState.sceneMode === 'battle') {
+  if (GameState.sceneMode === 'steppe' || GameState.sceneMode === 'battle' || GameState.sceneMode === 'palace') {
     const k = Input.keys;
     let f = Input.forward, r = Input.right;
     if (k.KeyW || k.ArrowUp) f += 1;

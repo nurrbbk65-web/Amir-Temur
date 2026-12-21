@@ -489,7 +489,7 @@
     if (window.__X3 && window.__X3.state) window.__X3.state.orderSnooze = 1e15;
 
     var lv = pLevel();
-    var dims = lv === 1 ? { w: 20, d: 26, h: 7 } : lv === 2 ? { w: 26, d: 34, h: 9 } : { w: 32, d: 42, h: 11 };
+    var dims = lv === 1 ? { w: 38, d: 44, h: 8 } : lv === 2 ? { w: 48, d: 52, h: 10 } : { w: 60, d: 60, h: 12 };
     var hw = dims.w / 2, hd = dims.d / 2, H = dims.h;
     palaceBounds = { hw: hw, hd: hd, h: H };
 
@@ -687,7 +687,7 @@
     }
 
     updateHUD();
-    showToast(pInfo().icon + ' ' + pInfo().name + ' taxt zali. Vazir, savdogar va sarkarda bilan gaplashing! O\'ng tomondagi eshik — Oila xonasi.');
+    showToast(pInfo().icon + ' ' + pInfo().name + ' taxt zali. Ekranni surib kamerani aylantiring! O\'ng tomonda — xotinlar xonalari, kelinlar xonasi va hovuz.');
   }
 
   /* ---------- SAHNA: DASHTDAGI QASR VA QISHLOQ ---------- */
@@ -696,9 +696,9 @@
     g.position.set(0, 0, 26);
     var stone = lv === 1 ? 0x9e8f78 : lv === 2 ? 0xb8a37a : 0xc9b48a;
     var dark = 0x6d5a42;
-    var W = lv === 1 ? 18 : lv === 2 ? 24 : 30;
-    var D = lv === 1 ? 14 : lv === 2 ? 18 : 22;
-    var H = lv === 1 ? 7 : lv === 2 ? 10 : 13;
+    var W = lv === 1 ? 26 : lv === 2 ? 34 : 42;
+    var D = lv === 1 ? 16 : lv === 2 ? 19 : 22;
+    var H = lv === 1 ? 8 : lv === 2 ? 11 : 14;
 
     g.add(box(W + 4, 0.5, D + 4, 0x8d7f68, 0, 0.25, 0));
     g.add(box(W, H, D, stone, 0, H / 2, 0));

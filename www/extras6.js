@@ -1,10 +1,12 @@
 /* ============================================================
-   extras6.js — Tirik dunyo va oila:
-   - Boshqa davlatlarning saroylari, halqi (aholisi), qo'shinlari
-   - Boshqa davlat qo'shinlarining yurishlari (AI)
-   - Saroyda alohida "Oila xonasi"
-   - Qizga uylanish (3 nomzod), xotin va uning fazilatlari
-   - Siz yurishda bo'lganda xotiningiz saltanatni boshqaradi
+   extras6.js — Tirik dunyo, katta saroy va oila:
+   - Boshqa davlatlarning saroylari, malikalari, halqi va qo'shinlari
+   - Kengaytirilgan saroy: 5 ta alohida xotin xonasi, kelinlar xonasi, hovuz
+   - 5 tagacha xotin olish; saroy malikalari va boshqa davlat malikalari
+   - Har bir xotin o'z xonasida yashaydi; hovuzga chaqirib birga cho'milish
+   - Xotinlar saltanatni boshqaradi (yurish paytida)
+   - Harbiy lagerlarda askarlar olov atrofida ovqatlanadi va uxlaydi
+   - Saroy ichida ham kamerani barmoq bilan aylantirish
    Asosiy o'yin kodini buzmasdan, extras5 dan keyin ishlaydi.
    ============================================================ */
 (function () {
@@ -15,64 +17,190 @@
 
   var SAVE_KEY = 'x6_oila_v1';
   var T6 = 0;
+  var MAX_WIVES = 5;
 
-  /* ---------- KELIN NOMZODLARI ---------- */
+  /* ---------- KELIN VA MALIKALAR ---------- */
   var GIRLS = [
     {
-      id: 'saroybonu', name: 'Saroybonu', emoji: '👸', trait: 'Oqila',
+      id: 'himoyatbegim', name: 'Himoyatbegim', emoji: '👸', trait: 'Oqila',
       desc: "Saroy ilm-fani va hisob-kitobni biladi. Xazina va soliq ishlarida ustoz.",
       bonus: "Soliq daromadi ko'proq (yurishda +35%)",
       bonusType: 'tax', tunic: 0x8e44ad, hat: 0xf5e6c4, hair: 0x24160e
     },
     {
-      id: 'humoyun', name: 'Humoyun', emoji: '🏹', trait: 'Jasur',
+      id: 'sevinch', name: 'Sevinch', emoji: '🏹', trait: 'Jasur',
       desc: "Harbiy yurishlar va qo'shin to'plashni yaxshi biladi.",
       bonus: "Yurishda qo'shin to'plab beradi va saltanatni qo'riqlaydi",
       bonusType: 'army', tunic: 0x1f618d, hat: 0xd4a347, hair: 0x1a0f0a
     },
     {
-      id: 'laylo', name: 'Laylo', emoji: '🌸', trait: 'Mehribon',
+      id: 'dilnura', name: 'Dilnura', emoji: '🌸', trait: 'Mehribon',
       desc: "Uy-joy va oshxona ishlarida usta, xalqni o'ziga tortadi.",
       bonus: "Oziq-ovqat va aholi o'sishi ko'proq (yurishda +40%)",
       bonusType: 'home', tunic: 0xc0392b, hat: 0xf5e6c4, hair: 0x3b2314
+    },
+    /* Boshqa davlatlar malikalari */
+    {
+      id: 'aziza', name: 'Aziza', emoji: '🌹', trait: 'Dono', realmId: 'xorazm', realmName: 'Xorazm',
+      desc: "Xorazm malikasi — savdo yo'llari va karvon hisobini biladi.",
+      bonus: "Soliq va savdo daromadi qo'shimcha oshadi",
+      bonusType: 'trade', tunic: 0x16a085, hat: 0xd4a347, hair: 0x2b1a10
+    },
+    {
+      id: 'robiya', name: 'Robiya', emoji: '🐎', trait: 'Chavandoz', realmId: 'moguliston', realmName: "Mo'g'uliston",
+      desc: "Dasht malikasi — otliq qo'shin va yurishlarni yaxshi biladi.",
+      bonus: "Yurishda qo'shin to'plab beradi va otliqlarni ko'paytiradi",
+      bonusType: 'army', tunic: 0x2e86c1, hat: 0xf5e6c4, hair: 0x1a0f0a
+    },
+    {
+      id: 'halima', name: 'Halima', emoji: '📜', trait: 'Ziyoli', realmId: 'eron', realmName: 'Eron',
+      desc: "Eron saroyining donishmand malikasi. Soliq va devon ishlarida usta.",
+      bonus: "Soliq daromadi qo'shimcha oshadi",
+      bonusType: 'tax', tunic: 0x1e8449, hat: 0xd4a347, hair: 0x24160e
+    },
+    {
+      id: 'madina', name: 'Madina', emoji: '🛡️', trait: 'Botir', realmId: 'oltinorda', realmName: "Oltin O'rda",
+      desc: "Dashtlar malikasi — jasur va qo'shin to'plashda mohir.",
+      bonus: "Yurishda qo'shin to'plashni tezlashtiradi",
+      bonusType: 'army', tunic: 0xd4ac0d, hat: 0xf5e6c4, hair: 0x3b2314
+    },
+    {
+      id: 'komila', name: 'Komila', emoji: '🌺', trait: 'Nafis', realmId: 'gruziya', realmName: 'Gruziya',
+      desc: "Tog'lar malikasi — uy-joy va xalq g'amxo'rligini biladi.",
+      bonus: "Aholi va oziq-ovqat o'sishi qo'shimcha tezlashadi",
+      bonusType: 'home', tunic: 0x7d3c98, hat: 0xf5e6c4, hair: 0x24160e
+    },
+    {
+      id: 'sevara', name: 'Sevara', emoji: '💎', trait: 'Tadbirkor', realmId: 'hindiston', realmName: 'Hindiston',
+      desc: "Hindiston malikasi — ziravor va javohir savdosidan xabardor.",
+      bonus: "Soliq va savdo daromadi qo'shimcha oshadi",
+      bonusType: 'trade', tunic: 0xe67e22, hat: 0xd4a347, hair: 0x1a0f0a
+    },
+    {
+      id: 'sarvinos', name: 'Sarvinos', emoji: '🌾', trait: 'Mehribon', realmId: 'misr', realmName: 'Misr',
+      desc: "Nil malikasi — don va oziq-ovqat zaxirasini boyitadi.",
+      bonus: "Oziq-ovqat zaxirasi va aholi tez ko'payadi",
+      bonusType: 'food', tunic: 0x2c3e50, hat: 0xf5e6c4, hair: 0x24160e
+    },
+    {
+      id: 'gulnora', name: 'Gulnora', emoji: '🌷', trait: 'Oqila', realmId: 'usmonli', realmName: 'Usmonlilar',
+      desc: "Anadolu malikasi — xazina va soliq hisob-kitobini mukammal biladi.",
+      bonus: "Soliq daromadi qo'shimcha oshadi",
+      bonusType: 'tax', tunic: 0x922b21, hat: 0xd4a347, hair: 0x2b1a10
     }
   ];
 
+  var LEGACY_IDS = { saroybonu: 'himoyatbegim', humoyun: 'sevinch', laylo: 'dilnura' };
+
+  /* ---------- OILA HOLATI ---------- */
   var F = {
-    married: false, wifeId: null, wifeName: '', wifeTrait: '', wifeBonus: '', bonusType: '',
-    affection: 60, reignGold: 0, reignFood: 0, taxT: 0, foodT: 0, armyT: 0,
-    lastGovToast: -999, _wasDeployed: false, lastLine: ''
+    wives: [],
+    reignGold: 0, reignFood: 0, taxT: 0, foodT: 0, armyT: 0,
+    lastGovToast: -999, _wasDeployed: false
   };
+  /* Eski kod bilan moslik uchun birinchi xotin xossalari */
+  Object.defineProperties(F, {
+    married: { get: function () { return F.wives.length > 0; } },
+    wifeId: { get: function () { return F.wives.length ? F.wives[0].id : null; } },
+    wifeName: { get: function () { var g = F.wives.length ? findGirl(F.wives[0].id) : null; return g ? g.name : ''; } },
+    wifeTrait: { get: function () { var g = F.wives.length ? findGirl(F.wives[0].id) : null; return g ? g.trait : ''; } },
+    wifeBonus: { get: function () { var g = F.wives.length ? findGirl(F.wives[0].id) : null; return g ? g.bonus : ''; } },
+    bonusType: { get: function () { var g = F.wives.length ? findGirl(F.wives[0].id) : null; return g ? g.bonusType : ''; } },
+    affection: { get: function () { return F.wives.length ? F.wives[0].affection : 0; } },
+    lastLine: { get: function () { return F.wives.length ? F.wives[0].lastLine : ''; } }
+  });
+
+  function findGirl(id) {
+    if (!id) return null;
+    id = LEGACY_IDS[id] || id;
+    for (var i = 0; i < GIRLS.length; i++) if (GIRLS[i].id === id) return GIRLS[i];
+    return null;
+  }
+  function girlByRealm(realmId) {
+    for (var i = 0; i < GIRLS.length; i++) if (GIRLS[i].realmId === realmId) return GIRLS[i];
+    return null;
+  }
+  function getWife(id) {
+    if (!id) return null;
+    id = LEGACY_IDS[id] || id;
+    for (var i = 0; i < F.wives.length; i++) if (F.wives[i].id === id) return F.wives[i];
+    return null;
+  }
+  function nextFreeRoom() {
+    var used = {};
+    F.wives.forEach(function (w) { used[w.room | 0] = true; });
+    for (var i = 0; i < MAX_WIVES; i++) if (!used[i]) return i;
+    return -1;
+  }
+  function wifeByRoom(slot) {
+    for (var i = 0; i < F.wives.length; i++) if ((F.wives[i].room | 0) === (slot | 0)) return F.wives[i];
+    return null;
+  }
+  function wifeCountByType(t) {
+    var n = 0;
+    F.wives.forEach(function (w) {
+      var g = findGirl(w.id);
+      if (g && g.bonusType === t) n++;
+    });
+    return n;
+  }
+  function wifeNamesTxt(sep) {
+    var a = [];
+    F.wives.forEach(function (w) { var g = findGirl(w.id); if (g) a.push(g.name); });
+    return a.join(sep || ', ');
+  }
+  function clampF(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   function loadF() {
+    var loaded = [];
     try {
       var j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (j && typeof j === 'object') {
-        F.married = !!j.married;
-        F.wifeId = j.wifeId || null;
-        F.wifeName = j.wifeName || '';
-        F.wifeTrait = j.wifeTrait || '';
-        F.wifeBonus = j.wifeBonus || '';
-        F.bonusType = j.bonusType || '';
-        F.affection = typeof j.affection === 'number' ? j.affection : 60;
-        F.reignGold = j.reignGold || 0;
-        F.reignFood = j.reignFood || 0;
+        if (Array.isArray(j.wives)) {
+          j.wives.forEach(function (w) {
+            if (!w) return;
+            var g = findGirl(w.id);
+            if (!g || loaded.length >= MAX_WIVES) return;
+            for (var li = 0; li < loaded.length; li++) if (loaded[li].id === g.id) return;
+            loaded.push({
+              id: g.id,
+              affection: typeof w.affection === 'number' ? clampF(w.affection, 0, 100) : 60,
+              lastLine: typeof w.lastLine === 'string' ? w.lastLine : '',
+              room: typeof w.room === 'number' ? w.room | 0 : -1
+            });
+          });
+        } else if (j.married && j.wifeId) {
+          /* Eski bir xotinli saqlashni yangi tizimga ko'chirish */
+          var og = findGirl(j.wifeId);
+          if (og) loaded.push({
+            id: og.id,
+            affection: typeof j.affection === 'number' ? clampF(j.affection, 0, 100) : 60,
+            lastLine: '',
+            room: 0
+          });
+        }
+        if (typeof j.reignGold === 'number') F.reignGold = j.reignGold;
+        if (typeof j.reignFood === 'number') F.reignFood = j.reignFood;
       }
     } catch (e) {}
-    if (F.married && !findGirl(F.wifeId)) { F.married = false; F.wifeId = null; }
+    /* Xona raqamlarini tartibga solish: har bir xotinga alohida xona */
+    var used = {};
+    loaded.forEach(function (w) { if (w.room >= 0 && w.room < MAX_WIVES && !used[w.room]) used[w.room] = true; else w.room = -1; });
+    loaded.forEach(function (w) {
+      if (w.room >= 0) return;
+      for (var i = 0; i < MAX_WIVES; i++) if (!used[i]) { w.room = i; used[i] = true; break; }
+    });
+    F.wives = loaded;
   }
   function saveF() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        married: F.married, wifeId: F.wifeId, wifeName: F.wifeName,
-        wifeTrait: F.wifeTrait, wifeBonus: F.wifeBonus, bonusType: F.bonusType,
-        affection: F.affection, reignGold: F.reignGold, reignFood: F.reignFood
+        version: 2,
+        wives: F.wives,
+        reignGold: F.reignGold,
+        reignFood: F.reignFood
       }));
     } catch (e) {}
-  }
-  function findGirl(id) {
-    for (var i = 0; i < GIRLS.length; i++) if (GIRLS[i].id === id) return GIRLS[i];
-    return null;
   }
 
   /* ---------- DAVLATLAR HAQIDA MA'LUMOT ---------- */
@@ -271,8 +399,17 @@
       gd.position.set(x, 0.6, 12.0); gd.rotation.y = 0; gd.scale.setScalar(1.08); g.add(gd);
     });
 
+    // Boshqa davlat malikasi saroy huzurida turadi
+    var princess = null;
+    var pg = girlByRealm(R.id);
+    if (pg) {
+      var pm = makeWoman6(pg);
+      pm.position.set(3.0, 0.6, 10.9); pm.rotation.y = 0; g.add(pm);
+      princess = { girl: pg, model: pm };
+    }
+
     X3.root.add(g);
-    return { R: R, palace: g, label: lab, banners: banners, ruler: ruler, conq: false, villagers: [], guards: [] };
+    return { R: R, palace: g, label: lab, banners: banners, ruler: ruler, conq: false, villagers: [], guards: [], princess: princess };
   }
 
   function makeRealmPeople(R, obj) {
@@ -373,19 +510,53 @@
   function realmPalaceLabel(R) {
     return '🏯 ' + R.city + ' saroyi — ' + R.name + (ST && ST.conquered[R.id] ? ' (Temuriylar hukmronligida)' : '');
   }
-
+  function princessLabel(o) {
+    var g = o.princess && o.princess.girl; if (!g) return '';
+    return getWife(g.id)
+      ? '💖 Malika ' + g.name + ' — xotiningiz (' + o.R.name + ' malikasi)'
+      : '💍 Malika ' + g.name + ' (' + o.R.name + ') — tanishish va uylanish';
+  }
+  function princessAction(o) {
+    var g = o.princess.girl;
+    return function () {
+      if (getWife(g.id)) openWifePanel(g.id);
+      else openCandidatePanel(g.id);
+    };
+  }
+  function updatePrincessInteractables() {
+    if (typeof interactables === 'undefined') return;
+    var map = {};
+    interactables.forEach(function (it) { if (it && it.type === 'x6_princess') map[it.realmId] = it; });
+    realmObjects.forEach(function (o) {
+      if (!o.princess) return;
+      var it = map[o.R.id];
+      if (it) { it.label = princessLabel(o); it.action = princessAction(o); }
+    });
+  }
   function attachRealmInteractables() {
     if (!built) return;
     if (typeof GameState !== 'undefined' && GameState.sceneMode !== 'steppe') return;
-    var existing = {};
-    interactables.forEach(function (it) { if (it && it.type === 'realm_palace') existing[it.realmId] = it; });
+    var existing = {}, existingP = {};
+    interactables.forEach(function (it) {
+      if (!it) return;
+      if (it.type === 'realm_palace') existing[it.realmId] = it;
+      if (it.type === 'x6_princess') existingP[it.realmId] = it;
+    });
     realmObjects.forEach(function (o) {
       var lab = realmPalaceLabel(o.R);
-      if (existing[o.R.id]) { existing[o.R.id].label = lab; return; }
-      interactables.push({
+      if (existing[o.R.id]) existing[o.R.id].label = lab;
+      else interactables.push({
         mesh: o.palace, range: 22, type: 'realm_palace', realmId: o.R.id, label: lab,
         action: function () { openRealmPanel(o.R.id); }
       });
+      if (o.princess) {
+        var pl = princessLabel(o);
+        if (existingP[o.R.id]) { existingP[o.R.id].label = pl; existingP[o.R.id].action = princessAction(o); }
+        else interactables.push({
+          mesh: o.princess.model, range: 4.8, type: 'x6_princess', realmId: o.R.id,
+          label: pl, action: princessAction(o)
+        });
+      }
     });
   }
 
@@ -483,6 +654,7 @@
       var R = o.R;
       if (ST.conquered[R.id]) { defeatAI(ai); return; }
       var moving = false;
+      var firstGirl = F.wives.length ? findGirl(F.wives[0].id) : null;
 
       // O'yinchi shu davlatga yurish qilayotgan bo'lsa
       if (d && d.realm === R.id) {
@@ -527,7 +699,7 @@
         if (moveGroup(ai.col, ai.dest.x, ai.dest.z, ai.speed, dt, 4)) {
           ai.phase = 'pause'; ai.pause = 4 + Math.random() * 3;
           if (ai.dest.kind === 'capital') {
-            toast6('⚠️ ' + R.name + " qo'shini poytaxt yaqiniga yetib keldi!" + (F.married && ST.deployed ? ' 👸 ' + F.wifeName + ' ularni ortga qaytardi.' : ''));
+            toast6('⚠️ ' + R.name + " qo'shini poytaxt yaqiniga yetib keldi!" + (firstGirl && ST.deployed ? ' 👸 ' + firstGirl.name + ' ularni ortga qaytardi.' : ''));
           }
           setArmyLabel(ai, R.name + " qo'shini", '#ffe08a');
         }
@@ -560,167 +732,194 @@
   }
 
   /* ============================================================
-     SAROYDA OILA XONASI
+     LAGER HAYOTI: ASKARLAR OLOV ATROFIDA OVQATLANADI VA UXLAYDI
      ============================================================ */
-  var roomWomen = [];
+  function buildCampLife(c) {
+    var life = new THREE.Group(); life.name = 'x6_camp_life'; c.g.add(life);
+    var eaters = [], sleepers = [];
+
+    // Olov atrofida o'tirib ovqatlanayotgan askarlar
+    var angles = [0.55, 2.55, 4.65];
+    angles.forEach(function (a, idx) {
+      var px = Math.cos(a) * 3.25, pz = 3 + Math.sin(a) * 3.25;
+      add6(life, boxG(1.75, 0.34, 0.5), mat6(0x5c3818), px, 0.3, pz, 0, -a, 0);
+      var s = makePerson6({ tunic: 0x2e6b3a, hat: 0x9aa0a6, belt: 0xd4a347 });
+      s.scale.setScalar(1.02);
+      s.position.set(px, -0.30, pz);
+      s.rotation.y = Math.atan2(-px, 3 - pz);
+      if (s.userData.legs) s.userData.legs.forEach(function (l) { l.rotation.x = -Math.PI / 2; });
+      life.add(s);
+      var bx = Math.cos(a) * 2.25, bz = 3 + Math.sin(a) * 2.25;
+      var bowl = new THREE.Group();
+      add6(bowl, cylG(0.2, 0.14, 0.12, 10), mat6(0xe8e0d0), 0, 0.06, 0);
+      add6(bowl, cylG(0.17, 0.17, 0.05, 10), mat6(0xf1c27d), 0, 0.12, 0);
+      bowl.position.set(bx, 0.88, bz); life.add(bowl);
+      eaters.push({ g: s, baseY: -0.30, ph: idx * 2.1, bowl: bowl, bowlY: 0.88 });
+    });
+
+    // Yoyilgan ko'rpachada uxlayotgan askarlar
+    var beds = [[-7.3, 5.6, 0.35], [7.3, 5.6, -0.35], [0, 9.6, 0]];
+    beds.forEach(function (b, idx) {
+      var sg = new THREE.Group(); sg.position.set(b[0], 0, b[1]); sg.rotation.y = b[2]; life.add(sg);
+      add6(sg, boxG(1.15, 0.12, 2.5), mat6(idx % 2 ? 0x8c231c : 0x154360), 0, 0.06, 0);
+      add6(sg, boxG(0.75, 0.16, 0.45), mat6(0xf5e6c4), 0, 0.19, -0.82);
+      var sleeper = makePerson6({ tunic: 0x2e6b3a, hat: 0x9aa0a6, belt: 0xd4a347 });
+      sleeper.scale.setScalar(0.96);
+      sleeper.rotation.x = -Math.PI / 2;
+      sleeper.position.set(0, 0.37, 1.02);
+      sg.add(sleeper);
+      add6(sg, boxG(1.0, 0.10, 1.45), mat6(0x2d6a4f), 0, 0.44, 0.12);
+      sleepers.push({ g: sg, ph: idx * 1.9 });
+    });
+
+    var l1 = label6('🍲 Ovqat', '#ffd08a', 0.8); l1.position.set(0, 2.7, 3); life.add(l1);
+    var l2 = label6('💤 Uyqu', '#cfe8ff', 0.8); l2.position.set(0, 1.85, 8.0); life.add(l2);
+    var pl = new THREE.PointLight(0xff8a3a, 0.85, 18); pl.position.set(0, 2.2, 3); life.add(pl);
+
+    c._x6life = life; c._x6eaters = eaters; c._x6sleepers = sleepers;
+  }
+
+  function updateCampLife() {
+    if (!X3 || !X3.camps) return;
+    var camps = X3.camps;
+    for (var i = 0; i < camps.length; i++) {
+      var c = camps[i];
+      if (!c || !c.g) continue;
+      if (!c._x6life) buildCampLife(c);
+      if (c._x6eaters) c._x6eaters.forEach(function (e) {
+        var k = Math.sin(T6 * 3.2 + e.ph);
+        e.g.position.y = e.baseY + k * 0.025;
+        e.bowl.position.y = e.bowlY + Math.max(0, Math.sin(T6 * 2.4 + e.ph)) * 0.035;
+      });
+      if (c._x6sleepers) c._x6sleepers.forEach(function (s) {
+        s.g.scale.y = 1 + Math.sin(T6 * 1.5 + s.ph) * 0.016;
+      });
+    }
+  }
+
+  /* ============================================================
+     SAROY QANOTI: 5 TA XOTIN XONASI + KELINLAR XONASI + HOVUZ
+     ============================================================ */
+  var actorGroup = null, wifeModels = {}, poolWaterMesh = null, poolInteractable = null;
+  var poolSteam = [], poolZone = null, bathMesh = null;
+  var bath = { wifeId: null, active: false, t: 0 };
+  var roomSigns = [];
 
   function removeInteractablesByType(types) {
     for (var i = interactables.length - 1; i >= 0; i--) {
       if (interactables[i] && types.indexOf(interactables[i].type) !== -1) interactables.splice(i, 1);
     }
   }
-
-  function buildRoomWomen(r) {
-    removeInteractablesByType(['x6_girl', 'x6_wife']);
-    roomWomen = [];
-    var gx0 = r.x0 + r.roomW * 0.22;
-    var gxStep = r.roomW * 0.27;
-    GIRLS.forEach(function (girl, idx) {
-      var model = makeWoman6(girl);
-      model.position.set(gx0 + idx * gxStep, 0, r.z0 + 1.8);
-      model.rotation.y = 0;
-      worldGroup.add(model);
-      roomWomen.push({ id: girl.id, model: model, girl: girl });
-    });
-    if (F.married) {
-      roomWomen.forEach(function (w) {
-        if (w.id === F.wifeId) {
-          w.model.visible = true;
-          w.model.position.set(r.x0 + r.roomW * 0.38, 0, r.roomZ);
-          w.model.rotation.y = -Math.PI / 2;
-          interactables.push({
-            mesh: w.model, range: 3.2, type: 'x6_wife',
-            label: '👸 Xotinim: ' + w.girl.name + ' — gaplashish va boshqaruv',
-            action: openWifePanel
-          });
-        } else {
-          w.model.visible = false;
-        }
-      });
-    } else {
-      roomWomen.forEach(function (w) {
-        w.model.visible = true;
-        interactables.push({
-          mesh: w.model, range: 1.6, type: 'x6_girl',
-          label: '👸 ' + w.girl.name + ' bilan tanishish',
-          action: function () { openMarriagePanel(w.id); }
-        });
-      });
-    }
+  function findZoneByZ(z) {
+    if (!palaceRoom || !palaceRoom.zones) return null;
+    var zs = palaceRoom.zones;
+    for (var i = 0; i < zs.length; i++) if (z >= zs[i].zb && z <= zs[i].ze) return zs[i];
+    return null;
   }
 
-  function onPalaceLoaded(opts) {
-    if (!opts) return;
-    var hw = opts.hw, hd = opts.hd, H = opts.H, lv = opts.lv || 1;
-    var roomW = Math.min(10, Math.max(7.2, hw * 0.72));
-    var roomD = Math.min(11, Math.max(8.5, hd * 0.75));
-    var roomZ = 2;
-    var doorW = 3.4, doorH = Math.min(3.9, H - 1.8);
-    var x0 = hw, x1 = hw + roomW, z0 = roomZ - roomD / 2, z1 = roomZ + roomD / 2;
-    palaceRoom = {
-      hw: hw, hd: hd, H: H, x0: x0, x1: x1, z0: z0, z1: z1,
-      roomZ: roomZ, doorHalf: doorW / 2, roomW: roomW, roomD: roomD
-    };
-    if (window.__K4 && window.__K4.setPalaceBounds) window.__K4.setPalaceBounds({ hw: hw + roomW, hd: hd, h: H });
+  function updatePoolInteractable() {
+    if (!poolInteractable) return;
+    var w = bath.wifeId ? getWife(bath.wifeId) : null;
+    var g = w ? findGirl(w.id) : null;
+    if (g) poolInteractable.label = '🏊 Hovuz: ' + g.name + ' cho\'milmoqda — boshqa xotin chaqirish';
+    else poolInteractable.label = F.wives.length ? '🏊 Hovuz: xotin chaqirib birga cho\'milish' : '🏊 Hovuz: avval uylanib, keyin xotin bilan cho\'miling';
+  }
 
-    var wallColor = opts.wallColor != null ? opts.wallColor : 0x8a7454;
-    var floorColor = opts.floorColor != null ? opts.floorColor : 0xc9b48a;
-    var trimColor = opts.trimColor != null ? opts.trimColor : 0xd4a347;
-    var carpetColor = opts.carpetColor != null ? opts.carpetColor : 0x154360;
-
-    // Eski o'ng devorni, uning hoshiyasini va eshik oldidagi ustunni olib tashlash
-    var dimsD = opts.dims && opts.dims.d ? opts.dims.d : hd * 2;
-    for (var i = worldGroup.children.length - 1; i >= 0; i--) {
-      var c = worldGroup.children[i];
-      if (!c || !c.isMesh || !c.geometry) continue;
-      var remove = false;
-      if (c.geometry.type === 'PlaneGeometry' &&
-        Math.abs(c.position.x - hw) < 0.35 && Math.abs(c.position.z) < 0.35 && Math.abs(c.position.y - H / 2) < 0.35) remove = true;
-      if (c.geometry.type === 'BoxGeometry' && c.geometry.parameters &&
-        Math.abs(c.position.x - (hw - 0.15)) < 0.3 && Math.abs(c.position.z) < 0.3 &&
-        Math.abs((c.geometry.parameters.width || 0) - dimsD) < 0.15) remove = true;
-      if (Math.abs(c.position.x - (hw - 2.4)) < 0.35 && Math.abs(c.position.z - roomZ) < 2.8) remove = true;
-      if (remove) worldGroup.remove(c);
-    }
-    function wall6(w, h, x, y, z, ry) {
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat6d(wallColor));
-      m.position.set(x, y, z); m.rotation.y = ry; worldGroup.add(m); return m;
-    }
-    var segA = (roomZ - doorW / 2) - (-hd);
-    var segB = hd - (roomZ + doorW / 2);
-    if (segA > 0.1) wall6(segA, H, hw, H / 2, (-hd + (roomZ - doorW / 2)) / 2, -Math.PI / 2);
-    if (segB > 0.1) wall6(segB, H, hw, H / 2, ((roomZ + doorW / 2) + hd) / 2, -Math.PI / 2);
-    if (H > doorH) wall6(doorW, H - doorH, hw, doorH + (H - doorH) / 2, roomZ, -Math.PI / 2);
-
-    // Eshik ramkasi va pardalari
-    [roomZ - doorW / 2, roomZ + doorW / 2].forEach(function (z) {
-      add6(worldGroup, boxG(0.5, doorH + 0.35, 0.5), mat6(trimColor), hw, (doorH + 0.35) / 2, z);
+  function updateWingSigns() {
+    if (!palaceRoom) return;
+    palaceRoom.zones.forEach(function (zn) {
+      if (!zn.sign) return;
+      if (zn.type === 'wife') {
+        var w = wifeByRoom(zn.slot), g = w ? findGirl(w.id) : null;
+        if (g) zn.sign.userData.draw('👸 ' + (zn.slot + 1) + '-xona: ' + g.name, '#ffe08a');
+        else zn.sign.userData.draw('🚪 ' + (zn.slot + 1) + "-xona: Bo'sh", '#cfc09b');
+      } else if (zn.type === 'brides') {
+        zn.sign.userData.draw('💍 Kelinlar xonasi', '#ffe08a');
+      } else if (zn.type === 'pool') {
+        zn.sign.userData.draw('🏊 Hovuz va hammom', '#bff0ff');
+      }
     });
-    add6(worldGroup, boxG(0.55, 0.5, doorW + 1.0), mat6(trimColor), hw, doorH + 0.35, roomZ);
-    [roomZ - doorW / 2 + 0.42, roomZ + doorW / 2 - 0.42].forEach(function (z) {
-      add6(worldGroup, boxG(0.14, doorH - 0.3, 0.55), mat6(0x8c231c), hw - 0.05, (doorH - 0.3) / 2, z);
+  }
+
+  function refreshWingActors() {
+    if (!palaceRoom || typeof worldGroup === 'undefined') return;
+    if (actorGroup && actorGroup.parent) actorGroup.parent.remove(actorGroup);
+    removeInteractablesByType(['x6_wife', 'x6_girl', 'x6_pool', 'x6_bathwife']);
+    actorGroup = new THREE.Group(); actorGroup.name = 'x6_palace_actors'; worldGroup.add(actorGroup);
+    wifeModels = {}; poolInteractable = null; bathMesh = null; poolSteam = [];
+    var r = palaceRoom;
+    updateWingSigns();
+
+    r.zones.forEach(function (zn) {
+      if (zn.type === 'wife') {
+        var w = wifeByRoom(zn.slot);
+        if (!w) return;
+        var g = findGirl(w.id); if (!g) return;
+        var model = makeWoman6(g);
+        model.position.set(r.hw + 2.05, 0, zn.zc + 0.15);
+        model.rotation.y = -Math.PI / 2;
+        model.visible = bath.wifeId !== g.id;
+        actorGroup.add(model);
+        wifeModels[g.id] = model;
+        interactables.push({
+          mesh: model, range: 3.2, type: 'x6_wife', wifeId: g.id,
+          label: '👸 ' + g.name + ' — ' + (zn.slot + 1) + '-xona. Gaplashish va boshqaruv',
+          action: (function (id) { return function () { openWifePanel(id); }; })(g.id)
+        });
+      } else if (zn.type === 'brides') {
+        var locals = GIRLS.filter(function (g) { return !g.realmId && !getWife(g.id); });
+        var step = 2.55, startX = r.hw + (r.annexW - (locals.length - 1) * step) / 2;
+        locals.forEach(function (g, idx) {
+          if (idx >= 3) return;
+          var model = makeWoman6(g);
+          model.position.set(startX + idx * step, 0, zn.zc + 0.25);
+          model.rotation.y = -Math.PI / 2;
+          actorGroup.add(model);
+          interactables.push({
+            mesh: model, range: 3.0, type: 'x6_girl',
+            label: '💍 ' + g.name + ' (' + g.trait + ') — tanishish va uylanish',
+            action: (function (id) { return function () { openCandidatePanel(id); }; })(g.id)
+          });
+        });
+      } else if (zn.type === 'pool') {
+        poolZone = zn;
+        if (poolWaterMesh) {
+          poolInteractable = {
+            mesh: poolWaterMesh, range: 5.2, type: 'x6_pool',
+            label: '🏊 Hovuz: xotin chaqirib birga cho\'milish',
+            action: openPoolPanel
+          };
+          interactables.push(poolInteractable);
+          updatePoolInteractable();
+        }
+        // Hovuzdagi xotin
+        if (bath.wifeId) {
+          var bw = getWife(bath.wifeId), bg = bw ? findGirl(bw.id) : null;
+          if (bg) {
+            bathMesh = makeWoman6(bg);
+            var pcx = poolWaterMesh ? poolWaterMesh.position.x : r.hw + r.annexW * 0.5;
+            var pcz = poolWaterMesh ? poolWaterMesh.position.z : zn.zc;
+            bathMesh.position.set(pcx, -0.22, pcz);
+            bathMesh.rotation.y = -Math.PI / 2;
+            bathMesh.userData.baseX = pcx; bathMesh.userData.baseZ = pcz;
+            actorGroup.add(bathMesh);
+            bath.active = true;
+          } else {
+            bath.wifeId = null; bath.active = false;
+          }
+        }
+        // Bug' (steam) zarralari
+        var pcx2 = poolWaterMesh ? poolWaterMesh.position.x : r.hw + r.annexW * 0.5;
+        var pcz2 = poolWaterMesh ? poolWaterMesh.position.z : zn.zc;
+        for (var si = 0; si < 8; si++) {
+          var sm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.16 });
+          var st = new THREE.Mesh(new THREE.SphereGeometry(0.32 + (si % 3) * 0.12, 6, 5), sm);
+          st.position.set(pcx2 + (Math.random() - 0.5) * 4.6, 0.55 + Math.random() * 1.4, pcz2 + (Math.random() - 0.5) * Math.max(1.0, (zn.ze - zn.zb) * 0.35));
+          st.userData.baseX = st.position.x; st.userData.ph = si * 1.2; st.userData.sp = 0.25 + (si % 3) * 0.08;
+          actorGroup.add(st); poolSteam.push(st);
+        }
+      }
     });
-
-    // Xona pollari va gilamlar
-    add6(worldGroup, boxG(roomW, 0.3, roomD), mat6(floorColor), (x0 + x1) / 2, -0.15, roomZ);
-    function carpet6(w, d, col, y) {
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat6(col));
-      m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, roomZ); worldGroup.add(m); return m;
-    }
-    carpet6(roomW - 2.2, roomD - 2.4, carpetColor, 0.02);
-    carpet6(roomW - 3.6, roomD - 3.8, 0xd4a347, 0.03);
-    carpet6(roomW - 4.6, roomD - 4.8, carpetColor, 0.04);
-
-    // Xona devorlari va shifti
-    wall6(roomD, H, x1, H / 2, roomZ, -Math.PI / 2);
-    wall6(roomW, H, (x0 + x1) / 2, H / 2, z0, 0);
-    wall6(roomW, H, (x0 + x1) / 2, H / 2, z1, Math.PI);
-    var ceil = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), mat6(lv === 1 ? 0x2f2a22 : 0x3a2c1a));
-    ceil.rotation.x = Math.PI / 2; ceil.position.set((x0 + x1) / 2, H, roomZ); worldGroup.add(ceil);
-
-    // Devor bezaklari
-    [[x1 - 0.08, roomZ, -Math.PI / 2, roomD], [(x0 + x1) / 2, z0 + 0.08, 0, roomW], [(x0 + x1) / 2, z1 - 0.08, Math.PI, roomW]].forEach(function (t) {
-      var m = new THREE.Mesh(new THREE.BoxGeometry(t[3], 0.28, 0.2), mat6(trimColor));
-      m.position.set(t[0], 1.2, t[1]); m.rotation.y = t[2]; worldGroup.add(m);
-      var m2 = m.clone(); m2.position.y = H - 1.1; worldGroup.add(m2);
-    });
-
-    // Katta oilaviy karavot
-    var bedX = x1 - 1.7, bedZ = z1 - 2.4;
-    var bedBase = add6(worldGroup, boxG(2.5, 0.5, 3.4), mat6(0x5c3818), bedX, 0.25, bedZ);
-    add6(worldGroup, boxG(2.3, 0.3, 3.2), mat6(0x8c231c), bedX, 0.62, bedZ);
-    add6(worldGroup, boxG(1.8, 0.22, 0.7), mat6(0xf5e6c4), bedX, 0.88, bedZ - 1.2);
-    [[-1.25, -1.6], [1.25, -1.6], [-1.25, 1.6], [1.25, 1.6]].forEach(function (p) {
-      add6(worldGroup, cylG(0.09, 0.09, 2.8, 6), mat6(0x5c3818), bedX + p[0], 1.4, bedZ + p[1]);
-    });
-    add6(worldGroup, boxG(2.8, 0.18, 3.7), mat6(trimColor), bedX, 2.85, bedZ);
-    interactables.push({ mesh: bedBase, range: 3.8, type: 'x6_bed', label: '🛏️ Oilaviy yotoqxona: dam olish', action: wifeRoomRest });
-
-    // Kiyinish stoli, oyna va gullar
-    var tableX = x0 + 2.4, tableZ = z1 - 1.5;
-    add6(worldGroup, boxG(2.2, 0.75, 1.0), mat6(0x5c3818), tableX, 0.38, tableZ);
-    add6(worldGroup, boxG(2.0, 0.06, 0.8), mat6(trimColor), tableX, 0.78, tableZ);
-    add6(worldGroup, boxG(1.2, 1.6, 0.12), mat6(0xd4a347), tableX, 1.7, tableZ + 0.48);
-    add6(worldGroup, boxG(1.0, 1.4, 0.06), mat6(0xbfe3ea), tableX, 1.7, tableZ + 0.42);
-    add6(worldGroup, cylG(0.16, 0.22, 0.45, 8), mat6(0x1f618d), tableX - 0.65, 1.03, tableZ);
-    add6(worldGroup, sphG(0.28, 8, 6), mat6(0xe74c3c), tableX - 0.65, 1.45, tableZ);
-    add6(worldGroup, sphG(0.2, 8, 6), mat6(0xf1c40f), tableX - 0.45, 1.36, tableZ + 0.05);
-
-    // Chiroq
-    var lamp = new THREE.PointLight(0xffc070, 0.9, 16);
-    lamp.position.set((x0 + x1) / 2, H - 1.8, roomZ); worldGroup.add(lamp);
-    add6(worldGroup, cylG(0.05, 0.05, 1.2, 5), mat6(0x4a3a1a), (x0 + x1) / 2, H - 1.0, roomZ);
-    add6(worldGroup, sphG(0.3, 8, 6), mat6(0xffd54f), (x0 + x1) / 2, H - 1.7, roomZ);
-
-    // Sandiq / shkaf
-    add6(worldGroup, boxG(1.6, 1.8, 0.9), mat6(0x5c3818), x1 - 1.0, 0.9, z0 + 1.3);
-    add6(worldGroup, boxG(1.7, 0.14, 1.0), mat6(trimColor), x1 - 1.0, 1.82, z0 + 1.3);
-
-    // Eshik ustidagi yozuv
-    var sign = label6('👸 Oila xonasi', '#ffe08a', 0.9);
-    sign.position.set(hw - 0.6, doorH + 1.25, roomZ); worldGroup.add(sign);
-
-    buildRoomWomen(palaceRoom);
   }
 
   function wifeRoomRest() {
@@ -737,8 +936,271 @@
     setTimeout(function () { try { if (typeof sleepOv !== 'undefined' && sleepOv) sleepOv.style.opacity = 0; } catch (e) {} }, 3000);
     setTimeout(function () {
       GameState.sleeping = false;
-      toast6('☀️ Yangi kun! Kun ' + GameState.day + '. ' + (F.married ? F.wifeName + ' bilan yaxshi dam oldingiz.' : 'Yaxshi dam oldingiz.'));
+      var w = F.wives.length ? findGirl(F.wives[0].id) : null;
+      toast6('☀️ Yangi kun! Kun ' + GameState.day + '. ' + (w ? w.name + ' bilan yaxshi dam oldingiz.' : 'Yaxshi dam oldingiz.'));
     }, 3800);
+  }
+
+  function onPalaceLoaded(opts) {
+    if (!opts) return;
+    var hw = opts.hw, hd = opts.hd, H = opts.H, lv = opts.lv || 1;
+    var annexW = 10;
+    var x0 = hw, x1 = hw + annexW;
+    var zStart = -hd + 3.4, zEnd = hd - 3.0;
+    var roomDepth = (zEnd - zStart) / 7;
+    var zones = [];
+    for (var zi = 0; zi < 7; zi++) {
+      var zb = zStart + zi * roomDepth, ze = zb + roomDepth;
+      zones.push({
+        type: zi < MAX_WIVES ? 'wife' : (zi === MAX_WIVES ? 'brides' : 'pool'),
+        slot: zi, zb: zb, ze: ze, zc: (zb + ze) / 2,
+        doorHalf: 1.2, sign: null
+      });
+    }
+    palaceRoom = {
+      lv: lv, hw: hw, hd: hd, H: H, annexW: annexW, x1: x1,
+      zStart: zStart, zEnd: zEnd, zones: zones, doorHalf: 1.2,
+      roomW: annexW, roomD: roomDepth, roomZ: 0
+    };
+    if (window.__K4 && window.__K4.setPalaceBounds) {
+      window.__K4.setPalaceBounds({ hw: hw + annexW, hd: hd, h: H });
+    }
+
+    // Eski hovuz holatini tozalash
+    bath.wifeId = null; bath.active = false; bath.t = 0;
+    bathMesh = null; actorGroup = null; poolWaterMesh = null; poolInteractable = null; poolSteam = []; poolZone = null;
+    roomSigns = [];
+
+    var wallColor = opts.wallColor != null ? opts.wallColor : 0x8a7454;
+    var floorColor = opts.floorColor != null ? opts.floorColor : 0xc9b48a;
+    var trimColor = opts.trimColor != null ? opts.trimColor : 0xd4a347;
+    var carpetColor = opts.carpetColor != null ? opts.carpetColor : 0x154360;
+    var ceilColor = lv === 1 ? 0x2f2a22 : 0x3a2c1a;
+
+    // Asosiy zalning o'ng devori va hoshiyalarini olib tashlash
+    var dimsD = opts.dims && opts.dims.d ? opts.dims.d : hd * 2;
+    for (var ci = worldGroup.children.length - 1; ci >= 0; ci--) {
+      var c = worldGroup.children[ci];
+      if (!c || !c.isMesh || !c.geometry) continue;
+      var remove = false;
+      if (c.geometry.type === 'PlaneGeometry' &&
+        Math.abs(c.position.x - hw) < 0.35 && Math.abs(c.position.z) < 0.35 && Math.abs(c.position.y - H / 2) < 0.35) remove = true;
+      if (c.geometry.type === 'BoxGeometry' && c.geometry.parameters &&
+        Math.abs(c.position.x - (hw - 0.15)) < 0.3 && Math.abs(c.position.z) < 0.3 &&
+        Math.abs((c.geometry.parameters.width || 0) - dimsD) < 0.15) remove = true;
+      if (remove) worldGroup.remove(c);
+    }
+
+    function wallX(x, zA, zB, h, yBase) {
+      if (zB - zA <= 0.02) return;
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(zB - zA, h), mat6d(wallColor));
+      m.position.set(x, yBase + h / 2, (zA + zB) / 2);
+      m.rotation.y = -Math.PI / 2;
+      worldGroup.add(m); return m;
+    }
+    function nBox(w, h, d, col, x, y, z) {
+      return add6(worldGroup, boxG(w, h, d), mat6(col), x, y, z);
+    }
+
+    var totalDepth = zEnd - zStart;
+    // Qanot pollari va shifti
+    nBox(annexW + 0.4, 0.3, totalDepth + 0.6, floorColor, hw + annexW / 2, -0.15, (zStart + zEnd) / 2);
+    nBox(annexW + 0.5, 0.22, totalDepth + 0.7, ceilColor, hw + annexW / 2, H + 0.06, (zStart + zEnd) / 2);
+
+    // Tashqi devorlar (o'ng, orqa, old)
+    nBox(0.28, H, totalDepth + 0.6, wallColor, x1 + 0.12, H / 2, (zStart + zEnd) / 2);
+    nBox(annexW + 0.4, H, 0.28, wallColor, hw + annexW / 2, H / 2, zStart - 0.12);
+    nBox(annexW + 0.4, H, 0.28, wallColor, hw + annexW / 2, H / 2, zEnd + 0.12);
+    // Qanot tashqarisida asosiy zalning o'ng devori yopiq qoladi
+    wallX(hw, -hd, zStart, H, 0);
+    wallX(hw, zEnd, hd, H, 0);
+
+    // Xonalar orasidagi to'siqlar
+    for (var pi = 1; pi < 7; pi++) {
+      var pz = zStart + pi * roomDepth;
+      nBox(annexW, H, 0.22, wallColor, hw + annexW / 2, H / 2, pz);
+    }
+
+    var doorW = 2.4, doorHalf = 1.2;
+    var doorH = Math.min(H - 2.0, 4.0);
+    var poolW = 6.2;
+
+    zones.forEach(function (zn) {
+      // Asosiy zal tomondagi devor va eshik teshigi
+      wallX(hw, zn.zb, zn.zc - doorHalf, H, 0);
+      wallX(hw, zn.zc + doorHalf, zn.ze, H, 0);
+      wallX(hw, zn.zc - doorHalf, zn.zc + doorHalf, H - doorH, doorH);
+      // Eshik ramkasi
+      [-1, 1].forEach(function (s) {
+        nBox(0.42, doorH + 0.3, 0.42, trimColor, hw, (doorH + 0.3) / 2, zn.zc + s * doorHalf);
+        nBox(0.16, doorH - 0.35, 0.5, 0x8c231c, hw - 0.08, (doorH - 0.35) / 2, zn.zc + s * (doorHalf - 0.38));
+      });
+      nBox(0.5, 0.42, doorW + 0.85, trimColor, hw, doorH + 0.28, zn.zc);
+      // Eshik ustidagi yozuv
+      var sign = label6('', '#ffe08a', 0.8);
+      sign.position.set(hw - 0.42, doorH + 1.02, zn.zc);
+      worldGroup.add(sign); zn.sign = sign; roomSigns.push(sign);
+
+      // Xona ichidagi gilam
+      var rugD = Math.max(1.2, (zn.ze - zn.zb) - 2.3);
+      nBox(annexW - 2.4, 0.035, rugD, zn.slot % 2 ? carpetColor : 0x154360, hw + annexW / 2, 0.025, zn.zc);
+      nBox(annexW - 3.5, 0.045, Math.max(0.9, rugD - 0.9), trimColor, hw + annexW / 2, 0.035, zn.zc);
+
+      // Chiroq
+      var light = new THREE.PointLight(0xffc070, 0.42, 10);
+      light.position.set(hw + annexW / 2, H - 1.6, zn.zc); worldGroup.add(light);
+      add6(worldGroup, cylG(0.04, 0.04, 0.9, 5), mat6(0x4a3a1a), hw + annexW / 2, H - 0.85, zn.zc);
+      add6(worldGroup, sphG(0.2, 8, 6), mat6(0xffd54f), hw + annexW / 2, H - 1.35, zn.zc);
+
+      if (zn.type === 'wife') {
+        // Alohida xotin xonasi: karavot, kiyinish stoli, sandiq
+        var bedX = x1 - 1.55, bedZ = zn.zc;
+        var bedBase = add6(worldGroup, boxG(2.25, 0.46, 2.85), mat6(0x5c3818), bedX, 0.23, bedZ);
+        interactables.push({
+          mesh: bedBase, range: 3.4, type: 'x6_bed',
+          label: '🛏️ ' + (zn.slot + 1) + '-xona karavoti: dam olish',
+          action: wifeRoomRest
+        });
+        add6(worldGroup, boxG(2.05, 0.26, 2.65), mat6(zn.slot % 2 ? 0x8c231c : 0x154360), bedX, 0.59, bedZ);
+        add6(worldGroup, boxG(1.45, 0.2, 0.55), mat6(0xf5e6c4), bedX, 0.79, bedZ - 0.92);
+        [[-1.02, -1.32], [1.02, -1.32], [-1.02, 1.32], [1.02, 1.32]].forEach(function (p) {
+          add6(worldGroup, cylG(0.075, 0.075, 2.45, 6), mat6(0x5c3818), bedX + p[0], 1.45, bedZ + p[1]);
+        });
+        add6(worldGroup, boxG(2.5, 0.16, 3.1), mat6(trimColor), bedX, 2.72, bedZ);
+        // Kiyinish stoli
+        var tableX = hw + 0.95, tableZ = zn.ze - 1.0;
+        add6(worldGroup, boxG(0.75, 0.78, 1.25), mat6(0x5c3818), tableX, 0.39, tableZ);
+        add6(worldGroup, boxG(0.85, 0.08, 1.35), mat6(trimColor), tableX, 0.82, tableZ);
+        add6(worldGroup, boxG(0.08, 1.2, 0.95), mat6(0xd4a347), hw + 0.22, 1.5, tableZ);
+        add6(worldGroup, cylG(0.11, 0.15, 0.3, 8), mat6(0x1f618d), tableX, 1.0, tableZ - 0.35);
+        add6(worldGroup, sphG(0.17, 8, 6), mat6(0xe74c3c), tableX, 1.28, tableZ - 0.35);
+        // Sandiq
+        add6(worldGroup, boxG(0.85, 1.1, 1.45), mat6(0x5c3818), x1 - 0.85, 0.55, zn.zb + 1.25);
+        add6(worldGroup, boxG(0.95, 0.12, 1.55), mat6(trimColor), x1 - 0.85, 1.15, zn.zb + 1.25);
+      } else if (zn.type === 'brides') {
+        // Kelinlar xonasi uchun yumshoq taxt va stol
+        add6(worldGroup, boxG(annexW - 2.4, 0.42, 0.85), mat6(0x8c231c), hw + annexW / 2, 0.21, zn.zb + 1.05);
+        add6(worldGroup, boxG(annexW - 2.2, 0.14, 0.5), mat6(trimColor), hw + annexW / 2, 0.78, zn.zb + 1.0);
+        add6(worldGroup, boxG(1.5, 0.78, 0.7), mat6(0x5c3818), hw + annexW / 2, 0.39, zn.ze - 1.0);
+        add6(worldGroup, cylG(0.14, 0.19, 0.38, 8), mat6(0x1f618d), hw + annexW / 2 - 0.35, 0.95, zn.ze - 1.0);
+        add6(worldGroup, sphG(0.2, 8, 6), mat6(0xf1c40f), hw + annexW / 2 + 0.3, 0.95, zn.ze - 1.0);
+      } else if (zn.type === 'pool') {
+        // Hovuz / hammom
+        var poolCX = hw + annexW / 2, poolCZ = zn.zc;
+        var poolD = Math.max(2.15, (zn.ze - zn.zb) - 2.25);
+        var rimW = poolW + 0.75, rimD = poolD + 0.75;
+        add6(worldGroup, boxG(rimW, 0.44, rimD), mat6(0xcfd8dc), poolCX, 0.22, poolCZ);
+        add6(worldGroup, boxG(rimW + 0.14, 0.08, rimD + 0.14), mat6(trimColor), poolCX, 0.46, poolCZ);
+        add6(worldGroup, boxG(poolW, 0.07, poolD), mat6(0x1b6f8a), poolCX, 0.34, poolCZ);
+        var waterMat = new THREE.MeshLambertMaterial({ color: 0x39b7dd, transparent: true, opacity: 0.78 });
+        var water = add6(worldGroup, boxG(poolW - 0.12, 0.05, poolD - 0.12), waterMat, poolCX, 0.405, poolCZ);
+        poolWaterMesh = water;
+        // Zinapoyalar
+        add6(worldGroup, boxG(0.75, 0.22, 1.6), mat6(0xb0bec5), hw + 2.15, 0.24, poolCZ);
+        add6(worldGroup, boxG(0.48, 0.16, 1.6), mat6(0x90a4ae), hw + 2.55, 0.18, poolCZ);
+        // Kichik ustunlar
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (p) {
+          add6(worldGroup, cylG(0.16, 0.2, H - 0.8, 8), mat6(0xd9c9a0), poolCX + p[0] * (poolW / 2 + 0.15), (H - 0.8) / 2, poolCZ + p[1] * (poolD / 2 + 0.18));
+          add6(worldGroup, boxG(0.5, 0.16, 0.5), mat6(trimColor), poolCX + p[0] * (poolW / 2 + 0.15), H - 0.52, poolCZ + p[1] * (poolD / 2 + 0.18));
+        });
+        var pl = new THREE.PointLight(0x7fdcff, 0.55, 14);
+        pl.position.set(poolCX, H - 1.8, poolCZ); worldGroup.add(pl);
+      }
+    });
+
+    refreshWingActors();
+    // Kamerani saroy uchun boshlang'ich holatga qaytarish
+    try { if (typeof camYaw === 'number') camYaw = 0; } catch (e) {}
+    try { if (typeof camPitch === 'number') camPitch = 0.42; } catch (e) {}
+  }
+
+  /* ---------- HOVUZ VA CHO'MILISH ---------- */
+  function clearBath(silent) {
+    var old = bath.wifeId;
+    bath.wifeId = null; bath.active = false; bath.t = 0;
+    if (bathMesh) bathMesh.visible = false;
+    if (old && wifeModels[old]) wifeModels[old].visible = true;
+    if (!silent) {
+      updatePoolInteractable();
+      if (typeof updateHUD === 'function') updateHUD();
+      toast6('🚪 Xotin hovuzdan chiqdi.');
+    }
+  }
+
+  function callWifeToPool(id) {
+    if (typeof GameState === 'undefined' || GameState.sceneMode !== 'palace' || !palaceRoom) {
+      toast6('🏊 Hovuzga faqat saroy ichida xotin chaqirish mumkin!');
+      return;
+    }
+    var wi = getWife(id); if (!wi) return;
+    var g = findGirl(id); if (!g) return;
+    if (bath.wifeId === id) {
+      closeModal6();
+      toast6('🏊 ' + g.name + ' allaqachon hovuzda cho\'milmoqda!');
+      return;
+    }
+    if (bath.wifeId) clearBath(true);
+    bath.wifeId = id; bath.active = true; bath.t = 0;
+    refreshWingActors();
+    wi.affection = Math.min(100, (wi.affection || 60) + 10);
+    wi.lastLine = '"Hovuz suvi juda yoqimli, amirim! Birga cho\'milish qanchalik maroqli..."';
+    saveF();
+    if (typeof updateHUD === 'function') updateHUD();
+    updatePoolInteractable();
+    closeModal6();
+    toast6('🏊 ' + g.name + ' hovuzga chaqirildi va siz bilan cho\'milmoqda! 💖 +10', 4500);
+  }
+
+  function bathTick(dt) {
+    if (GameState.sceneMode !== 'palace' || !palaceRoom) return;
+    if (bath.active && bathMesh) {
+      bath.t += dt;
+      bathMesh.position.y = -0.22 + Math.sin(T6 * 2.2) * 0.045;
+      bathMesh.rotation.y = -Math.PI / 2 + Math.sin(T6 * 0.9) * 0.22;
+      if (bathMesh.userData.baseX != null) {
+        bathMesh.position.x = bathMesh.userData.baseX + Math.cos(T6 * 0.7) * 0.18;
+        bathMesh.position.z = bathMesh.userData.baseZ + Math.sin(T6 * 0.8) * 0.12;
+      }
+    }
+    if (poolSteam.length && poolZone) {
+      var H = palaceRoom.H;
+      poolSteam.forEach(function (s, i) {
+        s.position.y += dt * s.userData.sp;
+        if (s.position.y > H - 1.2) {
+          s.position.y = 0.55;
+          s.position.x = s.userData.baseX + (Math.random() - 0.5) * 3.2;
+        }
+        s.position.x = s.userData.baseX + Math.sin(T6 * 0.6 + s.userData.ph) * 0.35;
+        s.scale.setScalar(1 + Math.sin(T6 * 1.3 + s.userData.ph) * 0.12);
+        s.material.opacity = 0.10 + 0.09 * (1 - Math.min(1, (s.position.y - 0.5) / Math.max(1, H - 1)));
+      });
+    }
+  }
+
+  function openPoolPanel() {
+    var h = '<div class="x6head"><b>🏊 Hovuz va hammom</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    if (!F.wives.length) {
+      h += '<div class="x6card">Hovuz hozircha bo\'sh. Avval <b>Kelinlar xonasida</b> yoki boshqa davlat saroyidagi malikaga uylanib, keyin xotiningizni chaqirib birga cho\'miling.</div>' +
+        '<button class="x6btn g" data-x6="allgirls">💍 Kelin va malikalarni ko\'rish</button> <button class="x6btn" data-x6="close">Yopish</button>';
+      showModal6(h); return;
+    }
+    h += '<div class="x6card">Xotiningizni hovuzga chaqiring — u siz bilan birga cho\'miladi, kayfiyati ko\'tariladi va mehribonligi <b>+10</b> ga oshadi.</div>';
+    if (bath.wifeId) {
+      var bg = findGirl(bath.wifeId);
+      if (bg) h += '<div class="x6card" style="border-color:#7fdcff">🏊 Hozir hovuzda: <b>' + bg.emoji + ' ' + bg.name + '</b> siz bilan cho\'milmoqda! <button class="x6btn" data-x6="bathclear">🚪 Chiqarish</button></div>';
+    }
+    h += '<div class="x6grid">';
+    F.wives.forEach(function (wi) {
+      var g = findGirl(wi.id); if (!g) return;
+      h += '<div class="x6girl">' +
+        '<h4>' + g.emoji + ' ' + g.name + '</h4>' +
+        '<div style="font-size:11.5px;color:#d8c08a">' + (wi.room + 1) + '-xona · 💖 ' + Math.floor(wi.affection || 0) + '/100</div>' +
+        '<div class="x6bonus">✨ ' + g.bonus + '</div>' +
+        '<button class="x6btn g" data-x6="bathwith" data-id="' + g.id + '">' + (bath.wifeId === g.id ? '🏊 Hozir hovuzda' : '🏊 Chaqirib cho\'milish') + '</button>' +
+        '</div>';
+    });
+    h += '</div><div style="margin-top:8px"><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    showModal6(h);
   }
 
   /* ============================================================
@@ -748,10 +1210,12 @@
     var st = document.createElement('style');
     st.textContent =
       '#x6m{position:fixed;inset:0;background:rgba(5,8,14,.78);z-index:9500;display:none;align-items:center;justify-content:center;padding:12px}' +
-      '#x6m .box{background:linear-gradient(180deg,#2a1d0c,#1a130a);border:2px solid #c9a227;border-radius:14px;color:#f3e3b5;font:13px/1.45 sans-serif;width:min(94vw,560px);max-height:84vh;overflow:auto;padding:12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}' +
+      '#x6m .box{background:linear-gradient(180deg,#2a1d0c,#1a130a);border:2px solid #c9a227;border-radius:14px;color:#f3e3b5;font:13px/1.45 sans-serif;width:min(94vw,600px);max-height:86vh;overflow:auto;padding:12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}' +
       '#x6m .x6head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(201,162,39,.35);padding-bottom:7px;margin-bottom:8px;font-size:15px;color:#ffe08a}' +
       '#x6m .x6btn{background:#3b2a12;border:1.5px solid #c9a227;color:#ffe08a;border-radius:8px;padding:5px 10px;font:12px/1.2 sans-serif;cursor:pointer}' +
       '#x6m .x6btn.g{background:#1f5c3a;border-color:#7ddc9a;color:#e9ffe9}' +
+      '#x6m .x6btn.on{background:#7a5a14;border-color:#ffe08a;box-shadow:0 0 8px rgba(255,224,138,.35)}' +
+      '#x6m .x6btn[disabled]{opacity:.45}' +
       '#x6m .x6btn:active{transform:scale(.96)}' +
       '#x6m .x6card{background:rgba(255,255,255,.05);border:1px solid rgba(201,162,39,.3);border-radius:10px;padding:8px;margin:7px 0}' +
       '#x6m .x6res{font-size:12px;color:#f0d99a;margin-bottom:6px}' +
@@ -759,7 +1223,9 @@
       '#x6m .x6girl{border:1px solid rgba(201,162,39,.35);border-radius:10px;padding:8px;background:rgba(0,0,0,.18)}' +
       '#x6m .x6girl h4{margin:0 0 3px;color:#ffe08a;font-size:14px}' +
       '#x6m .x6bonus{color:#9dffb0;font-size:11.5px;margin:4px 0}' +
-      '#x6gov{position:fixed;left:8px;top:132px;z-index:11;display:none;background:linear-gradient(180deg,rgba(42,29,12,.96),rgba(20,14,7,.96));border:1.5px solid #c9a227;border-radius:8px;color:#ffe8b0;font:11px/1.35 sans-serif;padding:5px 8px;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.55)}';
+      '#x6m .x6sec{margin:9px 0 4px;color:#ffd573;font-size:13px;font-weight:700;border-left:3px solid #c9a227;padding-left:6px}' +
+      '#x6m .x6tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}' +
+      '#gov, #x6gov{position:fixed;left:8px;top:132px;z-index:11;display:none;background:linear-gradient(180deg,rgba(42,29,12,.96),rgba(20,14,7,.96));border:1.5px solid #c9a227;border-radius:8px;color:#ffe8b0;font:11px/1.35 sans-serif;padding:5px 8px;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.55)}';
     document.head.appendChild(st);
 
     modal6 = document.createElement('div'); modal6.id = 'x6m';
@@ -773,12 +1239,19 @@
     modal6.addEventListener('click', function (e) {
       var el = e.target.closest ? e.target.closest('[data-x6]') : null;
       if (!el) { if (e.target === modal6) closeModal6(); return; }
+      if (el.disabled) return;
       var act = el.getAttribute('data-x6');
+      var id = el.getAttribute('data-id');
       if (act === 'close') closeModal6();
-      else if (act === 'marry') tryMarry(el.getAttribute('data-id'));
-      else if (act === 'talk') { F.lastLine = wifeLine(); saveF(); openWifePanel(); }
-      else if (act === 'gift') giftWife();
-      else if (act === 'campaign') { var id = el.getAttribute('data-id'); closeModal6(); startCampaignFromPanel(id); }
+      else if (act === 'marry') tryMarry(id);
+      else if (act === 'talk') talkWife(id);
+      else if (act === 'gift') giftWife(id);
+      else if (act === 'wife') openWifePanel(id);
+      else if (act === 'candidate') openCandidatePanel(id);
+      else if (act === 'allgirls') openMarriagePanel();
+      else if (act === 'bathwith') callWifeToPool(id);
+      else if (act === 'bathclear') { clearBath(false); openPoolPanel(); }
+      else if (act === 'campaign') { closeModal6(); startCampaignFromPanel(id); }
     });
     ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'].forEach(function (ev) {
       modal6.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
@@ -789,76 +1262,149 @@
     if (!box6) return;
     box6.innerHTML = html;
     modal6.style.display = 'flex';
+    box6.scrollTop = 0;
   }
   function closeModal6() { if (modal6) modal6.style.display = 'none'; }
 
-  function openMarriagePanel(focusId) {
-    if (F.married) { openWifePanel(); return; }
-    var K = window.__K4 && window.__K4.state;
-    var food = K ? Math.floor(K.food) : 0;
-    var h = '<div class="x6head"><b>💍 Uylanish — kelin tanlang</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>' +
-      '<div class="x6res">🪙 Oltin: <b>' + Math.floor(GameState.gold) + '</b> · 🌾 Oziq-ovqat: <b>' + food + '</b> · To\'y ziyofati: <b>100 🪙 + 20 🌾</b></div>' +
-      '<div style="margin-bottom:6px">Saroyingizdagi oila xonasida uchta nomzod bor. Qaysi qizga uylanmoqchisiz? Uylanganingizdan so\'ng xotiningiz shu xonada yashaydi va siz boshqa davlatga yurish qilganingizda saltanatni boshqarib turadi.</div>' +
-      '<div class="x6grid">';
-    GIRLS.forEach(function (g) {
-      h += '<div class="x6girl" style="' + (focusId === g.id ? 'border-color:#ffd54f;box-shadow:0 0 10px rgba(255,213,79,.25)' : '') + '">' +
-        '<h4>' + g.emoji + ' ' + g.name + ' <span style="color:#d8c08a;font-weight:400">· ' + g.trait + '</span></h4>' +
-        '<div style="font-size:12px;color:#e8d8b0">' + g.desc + '</div>' +
-        '<div class="x6bonus">✨ ' + g.bonus + '</div>' +
-        '<button class="x6btn g" data-x6="marry" data-id="' + g.id + '">💍 Uylanish (100🪙 + 20🌾)</button>' +
-        '</div>';
-    });
+  function girlCard(g, focusId, compact) {
+    var wi = getWife(g.id);
+    var full = F.wives.length >= MAX_WIVES;
+    var cost = (g.realmId ? 120 : 100) + '🪙 + ' + (g.realmId ? 24 : 20) + '🌾';
+    var h = '<div class="x6girl" style="' + (focusId === g.id ? 'border-color:#ffd54f;box-shadow:0 0 10px rgba(255,213,79,.3)' : '') + '">' +
+      '<h4>' + g.emoji + ' ' + g.name + ' <span style="color:#d8c08a;font-weight:400">· ' + g.trait + (g.realmName ? ' · ' + g.realmName : '') + '</span></h4>';
+    if (!compact) h += '<div style="font-size:12px;color:#e8d8b0">' + g.desc + '</div>';
+    h += '<div class="x6bonus">✨ ' + g.bonus + '</div>';
+    if (wi) {
+      h += '<div style="font-size:11.5px;color:#9dffb0;margin:3px 0">💖 Xotiningiz · ' + ((wi.room | 0) + 1) + '-xonada</div>' +
+        '<button class="x6btn" data-x6="wife" data-id="' + g.id + '">👸 Xonasiga / panelga</button>';
+    } else if (full) {
+      h += '<div style="font-size:11.5px;color:#ffb38a;margin:3px 0">🚫 5 ta xotin to\'ldi</div>' +
+        '<button class="x6btn" disabled>💍 Uylanish (' + cost + ')</button>';
+    } else {
+      h += '<button class="x6btn g" data-x6="marry" data-id="' + g.id + '">💍 Uylanish (' + cost + ')</button>';
+    }
     h += '</div>';
-    showModal6(h);
+    return h;
   }
 
-  function openWifePanel() {
-    if (!F.married) { openMarriagePanel(); return; }
-    var g = findGirl(F.wifeId) || { emoji: '👸', name: F.wifeName, trait: F.wifeTrait, desc: '', bonus: F.wifeBonus };
-    var deployed = !!(window.__X3 && window.__X3.state && window.__X3.state.deployed);
-    var h = '<div class="x6head"><b>👸 Xotinim: ' + g.emoji + ' ' + g.name + '</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>' +
+  function openMarriagePanel(focusId) {
+    var K = window.__K4 && window.__K4.state;
+    var food = K ? Math.floor(K.food) : 0;
+    var h = '<div class="x6head"><b>💍 Uylanish — kelin yoki malika tanlang</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>' +
+      '<div class="x6res">🪙 Oltin: <b>' + Math.floor(GameState.gold) + '</b> · 🌾 Oziq-ovqat: <b>' + food + '</b> · 💖 Xotinlaringiz: <b>' + F.wives.length + '/' + MAX_WIVES + '</b></div>' +
+      '<div style="margin-bottom:6px;font-size:12px">Ko\'pi bilan <b>5 ta xotinga</b> uylanish mumkin. Har bir xotingizning saroyda <b>alohida xonasi</b> bo\'ladi. To\'y ziyofati: saroy qizi uchun <b>100🪙 + 20🌾</b>, boshqa davlat malikasi uchun <b>120🪙 + 24🌾</b>. Uylangan xotiningiz hovuzga chaqirib birga cho\'milishingiz mumkin.</div>';
+    if (F.wives.length >= MAX_WIVES) h += '<div class="x6card" style="border-color:#ff8a65">🚫 5 ta xotin to\'ldi. Yana uylanish uchun joy qolmagan.</div>';
+    h += '<div class="x6sec">🏯 Saroy malikalari (Kelinlar xonasi)</div><div class="x6grid">';
+    GIRLS.forEach(function (g) { if (!g.realmId) h += girlCard(g, focusId); });
+    h += '</div><div class="x6sec">👑 Boshqa davlatlar malikalari</div><div class="x6grid">';
+    GIRLS.forEach(function (g) { if (g.realmId) h += girlCard(g, focusId); });
+    h += '</div><div style="margin-top:8px"><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    showModal6(h);
+    if (focusId) {
+      setTimeout(function () {
+        try {
+          var el = box6 && box6.querySelector('[data-id="' + focusId + '"]');
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+        } catch (e) {}
+      }, 30);
+    }
+  }
+
+  function openCandidatePanel(id) {
+    var g = findGirl(id); if (!g) return;
+    var wi = getWife(id);
+    var full = F.wives.length >= MAX_WIVES;
+    var cost = (g.realmId ? 120 : 100) + '🪙 + ' + (g.realmId ? 24 : 20) + '🌾';
+    var h = '<div class="x6head"><b>' + g.emoji + ' ' + g.name + ' — ' + (g.realmId ? g.realmName + ' malikasi' : 'saroy malikasi') + '</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>' +
       '<div class="x6card">' +
-      '<div style="font-size:14px;color:#ffe08a"><b>' + g.name + '</b> · ' + (F.wifeTrait || g.trait) + '</div>' +
-      '<div style="margin-top:3px">' + (g.desc || '') + '</div>' +
-      '<div class="x6bonus">✨ ' + (F.wifeBonus || g.bonus) + '</div>' +
-      '<div>💖 Mehribonlik: <b>' + Math.floor(F.affection) + '</b>/100</div>' +
+      '<div style="font-size:15px;color:#ffe08a"><b>' + g.name + '</b> · ' + g.trait + (g.realmId ? ' · ' + g.realmName : '') + '</div>' +
+      '<div style="margin-top:3px">' + g.desc + '</div>' +
+      '<div class="x6bonus">✨ ' + g.bonus + '</div>' +
+      '<div style="font-size:12px;color:#d8c08a">💍 To\'y ziyofati: <b>' + cost + '</b> · Xotinlaringiz: <b>' + F.wives.length + '/' + MAX_WIVES + '</b></div>' +
+      (wi ? '<div style="margin-top:5px;color:#9dffb0">💖 Bu malika allaqachon sizning xotiningiz — ' + ((wi.room | 0) + 1) + '-xonada yashaydi.</div>' +
+        '<div style="margin-top:6px"><button class="x6btn g" data-x6="wife" data-id="' + g.id + '">👸 Xotinim paneli</button> <button class="x6btn" data-x6="bathwith" data-id="' + g.id + '">🏊 Hovuzga chaqirish</button></div>'
+        : full ? '<div style="margin-top:5px;color:#ffb38a">🚫 5 ta xotin to\'ldi. Yana uylanish uchun joy yo\'q.</div>'
+          : '<div style="margin-top:6px"><button class="x6btn g" data-x6="marry" data-id="' + g.id + '">💍 Uylanish (' + cost + ')</button></div>') +
+      '</div>' +
+      '<div style="margin-top:8px"><button class="x6btn" data-x6="allgirls">📜 Barcha kelin va malikalarni ko\'rish</button> <button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    showModal6(h);
+  }
+  var openPrincessPanel = openCandidatePanel;
+
+  function openWifePanel(wifeId) {
+    if (!F.wives.length) { openMarriagePanel(); return; }
+    var wi = wifeId ? getWife(wifeId) : null;
+    if (!wi) wi = F.wives[0];
+    var g = findGirl(wi.id);
+    if (!g) { openMarriagePanel(); return; }
+    var deployed = !!(window.__X3 && window.__X3.state && window.__X3.state.deployed);
+    var h = '<div class="x6head"><b>👸 Xotinim: ' + g.emoji + ' ' + g.name + '</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    if (F.wives.length > 1) {
+      h += '<div class="x6tabs">';
+      F.wives.forEach(function (w) {
+        var wg = findGirl(w.id); if (!wg) return;
+        h += '<button class="x6btn ' + (w.id === wi.id ? 'on' : '') + '" data-x6="wife" data-id="' + w.id + '">' + wg.emoji + ' ' + wg.name + ' (' + ((w.room | 0) + 1) + '-xona)</button>';
+      });
+      h += '</div>';
+    }
+    h += '<div class="x6card">' +
+      '<div style="font-size:14px;color:#ffe08a"><b>' + g.name + '</b> · ' + g.trait + ' · ' + ((wi.room | 0) + 1) + '-xona' + (g.realmName ? ' · ' + g.realmName + ' malikasi' : '') + '</div>' +
+      '<div style="margin-top:3px">' + g.desc + '</div>' +
+      '<div class="x6bonus">✨ ' + g.bonus + '</div>' +
+      '<div>💖 Mehribonlik: <b>' + Math.floor(wi.affection || 0) + '</b>/100</div>' +
       '</div>' +
       '<div class="x6card">' +
       (deployed
-        ? '<div style="color:#9dffb0"><b>⚔️ Siz yurishdasiz — ' + F.wifeName + ' saltanatni boshqarayapti!</b></div><div>U soliq yig\'adi, qishloq va saroy ishlarini nazorat qiladi. Hozirgacha yig\'ilgan: 🪙 +' + Math.floor(F.reignGold) + ' · 🌾 +' + Math.floor(F.reignFood) + '</div>'
-        : '<div><b>🏯 Siz saroyda — ' + F.wifeName + ' sizni kutmoqda.</b></div><div>Siz boshqa davlatga yurish qilsangiz, u davlatni boshqarib turadi va soliq yig\'adi.</div>') +
+        ? '<div style="color:#9dffb0"><b>⚔️ Siz yurishdasiz — ' + wifeNamesTxt() + ' saltanatni boshqarayapti!</b></div><div>Ular soliq yig\'adi, qishloq va saroy ishlarini nazorat qiladi. Hozirgacha yig\'ilgan: 🪙 +' + Math.floor(F.reignGold) + ' · 🌾 +' + Math.floor(F.reignFood) + '</div>'
+        : '<div><b>🏯 Siz saroyda — ' + g.name + ' o\'z xonasida sizni kutmoqda.</b></div><div>Siz boshqa davlatga yurish qilsangiz, xotinlaringiz davlatni boshqarib turadi va soliq yig\'adi.</div>') +
       '</div>' +
-      (F.lastLine ? '<div class="x6card" style="font-style:italic;color:#f5e6c4">' + F.lastLine + '</div>' : '') +
+      (wi.lastLine ? '<div class="x6card" style="font-style:italic;color:#f5e6c4">' + wi.lastLine + '</div>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-      '<button class="x6btn g" data-x6="talk">💬 Suhbatlashish</button>' +
-      '<button class="x6btn" data-x6="gift">🎁 Sovg\'a berish (20🪙)</button>' +
+      '<button class="x6btn g" data-x6="talk" data-id="' + g.id + '">💬 Suhbatlashish</button>' +
+      '<button class="x6btn" data-x6="gift" data-id="' + g.id + '">🎁 Sovg\'a berish (20🪙)</button>' +
+      '<button class="x6btn" data-x6="bathwith" data-id="' + g.id + '">' + (bath.wifeId === g.id ? '🏊 Hovuzda cho\'milmoqda' : '🏊 Hovuzga chaqirish') + '</button>' +
+      (F.wives.length < MAX_WIVES ? '<button class="x6btn" data-x6="allgirls">💍 Yana uylanish (' + F.wives.length + '/' + MAX_WIVES + ')</button>' : '') +
       '<button class="x6btn" data-x6="close">✕ Yopish</button>' +
       '</div>';
     showModal6(h);
   }
 
   function tryMarry(id) {
-    if (F.married) { openWifePanel(); return; }
     var girl = findGirl(id); if (!girl) return;
+    if (getWife(girl.id)) { openWifePanel(girl.id); return; }
+    if (F.wives.length >= MAX_WIVES) {
+      toast6('🚫 Ko\'pi bilan 5 ta xotinga uylanish mumkin!');
+      openMarriagePanel();
+      return;
+    }
+    var needGold = girl.realmId ? 120 : 100;
+    var needFood = girl.realmId ? 24 : 20;
     var K = window.__K4 && window.__K4.state;
-    if (GameState.gold < 100) { toast6('⚠️ To\'y ziyofati uchun 100 oltin kerak!'); return; }
-    if (K && K.food < 20) { toast6('⚠️ To\'y ziyofati uchun 20 ta oziq-ovqat kerak!'); return; }
-    GameState.gold -= 100;
-    if (K) K.food = Math.max(0, K.food - 20);
-    F.married = true; F.wifeId = girl.id; F.wifeName = girl.name;
-    F.wifeTrait = girl.trait; F.wifeBonus = girl.bonus; F.bonusType = girl.bonusType;
-    F.affection = 60; F.reignGold = 0; F.reignFood = 0; F.taxT = 0; F.foodT = 0; F.armyT = 0;
-    F.lastLine = ''; F.lastGovToast = -999; F._wasDeployed = false;
+    if (GameState.gold < needGold) { toast6('⚠️ To\'y ziyofati uchun ' + needGold + ' oltin kerak!'); return; }
+    if (K && K.food < needFood) { toast6('⚠️ To\'y ziyofati uchun ' + needFood + ' ta oziq-ovqat kerak!'); return; }
+    var slot = nextFreeRoom();
+    if (slot < 0) { toast6('🚫 Bo\'sh xona qolmadi!'); return; }
+    GameState.gold -= needGold;
+    if (K) K.food = Math.max(0, K.food - needFood);
+    var first = F.wives.length === 0;
+    F.wives.push({ id: girl.id, affection: 60, lastLine: '', room: slot });
+    if (first) {
+      F.reignGold = 0; F.reignFood = 0; F.taxT = 0; F.foodT = 0; F.armyT = 0;
+      F.lastGovToast = -999; F._wasDeployed = false;
+    }
     saveF();
     if (window.__K4 && window.__K4.save) window.__K4.save();
     try { if (typeof AudioSys !== 'undefined' && AudioSys.coin) AudioSys.coin(); } catch (e) {}
     if (typeof updateHUD === 'function') updateHUD();
-    if (typeof worldGroup !== 'undefined' && palaceRoom) buildRoomWomen(palaceRoom);
-    openWifePanel();
-    toast6('💍 To\'y bo\'ldi! Xotiningiz ' + girl.name + ' saroydagi oila xonasida yashaydi. Siz yurishda bo\'lganda u saltanatni boshqaradi!', 5000);
+    if (typeof GameState !== 'undefined' && GameState.sceneMode === 'palace' && palaceRoom) refreshWingActors();
+    updatePrincessInteractables();
+    openWifePanel(girl.id);
+    toast6('💍 To\'y bo\'ldi! ' + girl.name + ' ' + (slot + 1) + '-xonada yashaydi. Xotinlaringiz: ' + wifeNamesTxt() + ' (' + F.wives.length + '/' + MAX_WIVES + ').', 5200);
   }
 
-  function wifeLine() {
+  function talkWife(id) {
+    var wi = getWife(id); if (!wi) return;
+    var g = findGirl(wi.id); if (!g) return;
     var deployed = !!(window.__X3 && window.__X3.state && window.__X3.state.deployed);
     var arr;
     if (deployed) {
@@ -867,26 +1413,31 @@
         '"Siz yurishda bo\'lganingizda qishloq va saroy tinchligini saqlayman."',
         '"Xavotir olmang, qo\'shin va xazina hisobini yuritib turaman."'
       ];
-    } else if (F.bonusType === 'tax') {
-      arr = ['"Bugun xazina hisobini ko\'rib chiqdim, soliqlar to\'liq kelmoqda."', '"Agar yurishga chiqsangiz, davlat ishlarini o\'zim boshqaraman."'];
-    } else if (F.bonusType === 'army') {
-      arr = ['"Yurishga chiqsangiz, orqada qolgan qo\'shinni to\'plab turaman."', '"Chegaradagi qo\'shinlarni kuzatib turibman, amirim."'];
+    } else if (g.bonusType === 'tax' || g.bonusType === 'trade') {
+      arr = ['"Bugun xazina hisobini ko\'rib chiqdim, soliqlar to\'liq kelmoqda."', '"Agar yurishga chiqsangiz, davlat ishlarini o\'zim boshqaraman."', '"Savdo karvonlari daromad keltiryapti, amirim."'];
+    } else if (g.bonusType === 'army') {
+      arr = ['"Yurishga chiqsangiz, orqada qolgan qo\'shinni to\'plab turaman."', '"Chegaradagi qo\'shinlarni kuzatib turibman, amirim."', '"Jasur navkarlar sizni kutmoqda!"'];
+    } else if (g.bonusType === 'food') {
+      arr = ['"Don va oziq-ovqat zaxirasini to\'ldirdim, amirim."', '"Xalq to\'q bo\'lsa, saltanat mustahkam bo\'ladi."'];
     } else {
-      arr = ['"Oshxona va qishloq aholisi uchun yangi zaxira tayyorlatdim."', '"Siz yurishda bo\'lsangiz, xalqning g\'amini o\'zim yeyman."'];
+      arr = ['"Oshxona va qishloq aholisi uchun yangi zaxira tayyorlatdim."', '"Siz yurishda bo\'lsangiz, xalqning g\'amini o\'zim yeyman."', '"Uyimizga kelganingizdan juda xursandman."'];
     }
-    return arr[Math.floor(Math.random() * arr.length)];
+    wi.lastLine = arr[Math.floor(Math.random() * arr.length)];
+    saveF();
+    openWifePanel(g.id);
   }
 
-  function giftWife() {
-    if (!F.married) return;
+  function giftWife(id) {
+    var wi = getWife(id); if (!wi) return;
     if (GameState.gold < 20) { toast6('⚠️ Sovg\'a uchun 20 oltin kerak!'); return; }
     GameState.gold -= 20;
-    F.affection = Math.min(100, (F.affection || 60) + 8);
-    F.lastLine = '"Rahmat, amirim! Sovg\'angiz juda chiroyli."';
+    wi.affection = Math.min(100, (wi.affection || 60) + 8);
+    var g = findGirl(wi.id);
+    wi.lastLine = '"Rahmat, amirim! ' + (g ? g.name : '') + ' uchun sovg\'angiz juda chiroyli."';
     saveF();
     if (typeof updateHUD === 'function') updateHUD();
-    openWifePanel();
-    toast6('🎁 Sovg\'a berildi. Xotinigiz xursand!');
+    openWifePanel(wi.id);
+    toast6('🎁 Sovg\'a berildi. ' + (g ? g.name : 'Xotiningiz') + ' xursand!');
   }
 
   function openRealmPanel(id) {
@@ -916,6 +1467,20 @@
         ? '<div style="margin-top:5px;color:#9dffb0">Mahalliy xalq va saroy endi Sohibqiron saltanati tarkibida.</div>'
         : '<div style="margin-top:6px"><button class="x6btn g" data-x6="campaign" data-id="' + R.id + '">⚔️ Yurish boshlash</button></div>') +
       '</div>';
+    // Boshqa davlat malikasi
+    var pg = girlByRealm(id);
+    if (pg) {
+      var wi = getWife(pg.id);
+      h += '<div class="x6card">' +
+        '<div style="font-size:14px;color:#ffe08a"><b>' + pg.emoji + ' Malika ' + pg.name + '</b> · ' + pg.trait + '</div>' +
+        '<div style="margin-top:3px">' + pg.desc + '</div>' +
+        '<div class="x6bonus">✨ ' + pg.bonus + '</div>' +
+        (wi
+          ? '<div style="color:#9dffb0;margin-top:5px">💖 Malika ' + pg.name + ' sizning xotiningiz — ' + ((wi.room | 0) + 1) + '-xonada yashaydi.</div>' +
+            '<div style="margin-top:6px"><button class="x6btn g" data-x6="wife" data-id="' + pg.id + '">👸 Xotinim paneli</button></div>'
+          : '<div style="margin-top:6px"><button class="x6btn g" data-x6="candidate" data-id="' + pg.id + '">💍 Malika ' + pg.name + ' bilan tanishish va uylanish</button></div>') +
+        '</div>';
+    }
     showModal6(h);
   }
 
@@ -929,35 +1494,43 @@
   }
 
   /* ============================================================
-     XOTININING DAVLATNI BOSHQARUVI
+     XOTINLARNING DAVLATNI BOSHQARUVI
      ============================================================ */
   function updateGovBadge() {
     if (!govEl) return;
     var STx = window.__X3 && window.__X3.state;
     var deployed = !!(STx && STx.deployed);
-    if (F.married && deployed && typeof GameState !== 'undefined' && GameState.started) {
+    if (F.wives.length && deployed && typeof GameState !== 'undefined' && GameState.started) {
+      var first = findGirl(F.wives[0].id);
+      var avg = 0; F.wives.forEach(function (w) { avg += w.affection || 0; }); avg = Math.round(avg / F.wives.length);
       govEl.style.display = 'block';
-      govEl.innerHTML = '👸 <b>' + F.wifeName + '</b> saltanatni boshqarayapti<br>🪙 +' + Math.floor(F.reignGold) + ' · 🌾 +' + Math.floor(F.reignFood) + ' · 💖 ' + Math.floor(F.affection);
+      govEl.innerHTML = '👸 <b>' + (first ? first.name : 'Xotin') + '</b>' + (F.wives.length > 1 ? ' +' + (F.wives.length - 1) + ' xotin' : '') +
+        ' saltanatni boshqarayapti<br>' + wifeNamesTxt() + '<br>🪙 +' + Math.floor(F.reignGold) + ' · 🌾 +' + Math.floor(F.reignFood) + ' · 💖 ' + avg;
     } else {
       govEl.style.display = 'none';
     }
   }
 
   function wifeTick(dt) {
-    if (!F.married || typeof GameState === 'undefined' || !GameState.started) return;
+    if (!F.wives.length || typeof GameState === 'undefined' || !GameState.started) return;
     var X = window.__X3, STx = X && X.state, K = window.__K4 && window.__K4.state;
     var deployed = !!(STx && STx.deployed);
+    var first = findGirl(F.wives[0].id);
+    var firstName = first ? first.name : 'Xotinlaringiz';
 
     if (deployed !== F._wasDeployed) {
       F._wasDeployed = deployed;
       if (deployed) {
         F.reignGold = 0; F.reignFood = 0; F.lastGovToast = -999;
-        toast6('👸 ' + F.wifeName + ' saltanatni boshqarishni o\'z zimmasiga oldi!', 4500);
+        toast6('👸 ' + firstName + (F.wives.length > 1 ? ' va boshqa xotinlaringiz' : '') + ' saltanatni boshqarishni o\'z zimmasiga oldi!', 4500);
       } else {
-        toast6('👸 ' + F.wifeName + ' boshqaruvni sizga qaytardi. Saltanatda hamma ish joyida!', 4500);
+        toast6('👸 ' + firstName + ' boshqaruvni sizga qaytardi. Saltanatda hamma ish joyida!', 4500);
       }
       updateGovBadge();
     }
+
+    var taxN = wifeCountByType('tax'), tradeN = wifeCountByType('trade');
+    var homeN = wifeCountByType('home'), foodN = wifeCountByType('food'), armyN = wifeCountByType('army');
 
     // Soliq bonuslari
     F.taxT += dt;
@@ -965,13 +1538,13 @@
       F.taxT = 0;
       var lv = K ? Math.max(1, K.villageLevel | 0) : 1;
       var base = 4 + lv * 2;
-      if (F.bonusType === 'tax') base = Math.round(base * (deployed ? 2.1 : 1.5));
-      else base = Math.round(base * (deployed ? 1.15 : 0.8));
+      var mult = (deployed ? 1.45 : 0.82) + taxN * 0.48 + tradeN * 0.30;
+      base = Math.max(1, Math.round(base * mult));
       GameState.gold += base;
       F.reignGold += base;
       if (deployed && T6 - F.lastGovToast > 28) {
         F.lastGovToast = T6;
-        toast6('👸 ' + F.wifeName + ' davlatni boshqarib turibdi: soliqdan +' + base + '🪙');
+        toast6('👸 ' + firstName + ' davlatni boshqarib turibdi: soliqdan +' + base + '🪙');
       }
       if (typeof updateHUD === 'function') updateHUD();
       saveF();
@@ -982,17 +1555,18 @@
     if (F.foodT >= 20) {
       F.foodT = 0;
       if (K) {
-        var addFood = (F.bonusType === 'home' ? (deployed ? 4.5 : 3) : (deployed ? 1.8 : 1.0)) + (K.villageLevel || 1) * 0.25;
+        var addFood = (deployed ? 1.8 : 1.0) + (K.villageLevel || 1) * 0.25 +
+          homeN * (deployed ? 2.7 : 2.0) + foodN * (deployed ? 2.1 : 1.3);
         K.food += addFood; F.reignFood += addFood;
-        var popAdd = (F.bonusType === 'home' ? (deployed ? 3 : 2) : 1) * ((K.villageLevel || 1) * 0.3);
+        var popAdd = ((deployed ? 1.8 : 1.0) + homeN * (deployed ? 3.0 : 2.0) + foodN * (deployed ? 1.6 : 1.0)) * ((K.villageLevel || 1) * 0.3);
         K.population += popAdd;
         if (window.__K4 && window.__K4.save) window.__K4.save();
       }
       saveF();
     }
 
-    // Jasur xotin yurishda qo'shin to'plab beradi
-    if (F.bonusType === 'army' && deployed && STx) {
+    // Jasur xotin(lar) yurishda qo'shin to'plab beradi
+    if (armyN > 0 && deployed && STx) {
       F.armyT += dt;
       if (F.armyT >= 25) {
         F.armyT = 0;
@@ -1001,9 +1575,10 @@
         var total = STx.army.inf + STx.army.cav + (d ? d.inf + d.cav : 0);
         var room = cap - total;
         if (room > 0) {
-          var addI = Math.min(12, room); STx.army.inf += addI; room -= addI;
-          var addC = Math.min(4, room); STx.army.cav += addC;
-          toast6('👸 ' + F.wifeName + ' yurishdagi qo\'shinga yordamchi yubordi: +' + addI + ' piyoda' + (addC ? ', +' + addC + ' otliq' : ''));
+          var addI = Math.min(6 + armyN * 6, room); room -= addI;
+          var addC = Math.min(2 + armyN * 2, room);
+          STx.army.inf += addI; STx.army.cav += addC;
+          toast6('👸 ' + firstName + ' yurishdagi qo\'shinga yordamchi yubordi: +' + addI + ' piyoda' + (addC ? ', +' + addC + ' otliq' : ''));
           if (typeof updateHUD === 'function') updateHUD();
         }
       }
@@ -1033,11 +1608,72 @@
         g.strokeStyle = 'rgba(255,213,79,.65)'; g.lineWidth = 1; g.stroke();
       }
     });
-    if (F.married && ST.deployed) {
+    if (F.wives.length && ST.deployed) {
       var cp = mapXY(0, 0, W), r = Math.max(4, 6 * s);
       g.beginPath(); g.arc(cp.x, cp.y - r * 2.8, r, 0, 7);
       g.fillStyle = '#9dffb0'; g.fill(); g.strokeStyle = '#1f5c3a'; g.lineWidth = 1.5; g.stroke();
+      if (F.wives.length > 1) {
+        g.font = 'bold ' + Math.max(8, r * 1.15) + 'px sans-serif';
+        g.fillStyle = '#123a22'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(F.wives.length), cp.x, cp.y - r * 2.8 + 0.5);
+      }
     }
+  }
+
+  /* ============================================================
+     KAMERA VA SAROY ICHIDAGI HARAKAT
+     ============================================================ */
+  function readCamAngles() {
+    var y = 0, p = 0.42;
+    try { if (typeof camYaw === 'number') y = camYaw; } catch (e) {}
+    try { if (typeof camPitch === 'number') p = camPitch; } catch (e) {}
+    return { yaw: y, pitch: clampF(p, 0.12, 1.08) };
+  }
+
+  function palaceCollide(prevX, prevZ) {
+    if (!palaceRoom) return;
+    var r = palaceRoom, p = playerGroup.position;
+    function ok(x, z) {
+      // Asosiy taxt zali
+      if (x >= -r.hw + 2.2 && x <= r.hw - 0.30 && z >= -r.hd + 3.2 && z <= r.hd - 2.6) return true;
+      // Eshik teshigi (zal va xona o'rtasidagi o'tish yo'lagi)
+      for (var i = 0; i < r.zones.length; i++) {
+        var zn = r.zones[i];
+        if (x >= r.hw - 0.50 && x <= r.hw + 1.05 &&
+          Math.abs(z - zn.zc) <= zn.doorHalf - 0.55 &&
+          z >= -r.hd + 3.2 && z <= r.hd - 2.6) return true;
+        // Xona ichi
+        if (x >= r.hw + 0.55 && x <= r.x1 - 1.2 && z >= zn.zb + 0.82 && z <= zn.ze - 0.82) return true;
+      }
+      return false;
+    }
+    if (ok(p.x, p.z)) return;
+    if (ok(p.x, prevZ)) { p.z = prevZ; return; }
+    if (ok(prevX, p.z)) { p.x = prevX; return; }
+    p.x = prevX; p.z = prevZ;
+  }
+
+  function palaceCamera(dt) {
+    if (!palaceRoom) return;
+    var r = palaceRoom, p = playerGroup.position;
+    var ca = readCamAngles();
+    var inAnnex = p.x > r.hw - 0.25;
+    var zn = findZoneByZ(p.z);
+    var cp = Math.cos(ca.pitch);
+    var dx = Math.sin(ca.yaw) * cp;
+    var dz = Math.cos(ca.yaw) * cp;
+    var dist = inAnnex ? (4.35 + (r.lv - 1) * 0.32) : (7.4 + (r.lv - 1) * 0.75);
+    var tx, tz, ty;
+    if (inAnnex && zn) {
+      tx = clampF(p.x + dx * dist, r.hw + 0.55, r.x1 - 0.55);
+      tz = clampF(p.z + dz * dist, zn.zb + 0.55, zn.ze - 0.55);
+    } else {
+      tx = clampF(p.x + dx * dist, -r.hw + 0.75, r.hw - 0.75);
+      tz = clampF(p.z + dz * dist, -r.hd + 0.75, r.hd - 0.75);
+    }
+    ty = clampF(1.55 + Math.sin(ca.pitch) * dist, 1.45, r.H - 0.55);
+    camera.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 8.5));
+    camera.lookAt(p.x, 1.65, p.z);
   }
 
   /* ============================================================
@@ -1049,7 +1685,13 @@
       updateRealmPeople(dt);
       updateRealmArmies(dt);
     }
-    if (typeof GameState !== 'undefined' && GameState.started) wifeTick(dt);
+    if (typeof GameState !== 'undefined' && GameState.started) {
+      wifeTick(dt);
+      updateCampLife();
+    }
+    if (typeof GameState !== 'undefined' && GameState.sceneMode === 'palace') {
+      bathTick(dt);
+    }
   }
 
   var _upp6 = updateProjectilesAndParticles;
@@ -1072,32 +1714,15 @@
 
   var _upm6 = updatePlayerMovement;
   updatePlayerMovement = function (dt, el) {
-    var prevX = playerGroup.position.x;
+    var prevX = playerGroup.position.x, prevZ = playerGroup.position.z;
     _upm6(dt, el);
-    if (GameState.sceneMode === 'palace' && palaceRoom) {
-      var p = playerGroup.position, r = palaceRoom;
-      var inDoorZ = Math.abs(p.z - r.roomZ) <= r.doorHalf - 0.55;
-      if (p.x > r.hw + 0.6) {
-        p.x = Math.min(r.x1 - 1.3, p.x);
-        p.z = Math.max(r.z0 + 1.1, Math.min(r.z1 - 1.1, p.z));
-        if (!inDoorZ) p.x = Math.max(r.hw + 0.6, p.x);
-      } else if (p.x > r.hw - 2.2) {
-        if (!inDoorZ) p.x = prevX >= r.hw + 0.5 ? r.hw + 0.6 : r.hw - 2.2;
-      }
-    }
+    if (GameState.sceneMode === 'palace' && palaceRoom) palaceCollide(prevX, prevZ);
   };
 
   var _cam6 = updateCamera;
   updateCamera = function (dt) {
     _cam6(dt);
-    if (GameState.sceneMode === 'palace' && palaceRoom && playerGroup.position.x > palaceRoom.hw - 1.6) {
-      var r = palaceRoom, p = playerGroup.position;
-      var tx = Math.max(r.hw + 1.5, Math.min(r.x1 - 1.4, p.x + 1.0));
-      var ty = Math.min(r.H - 1.2, 6.0);
-      var tz = Math.max(r.z0 + 1.2, Math.min(r.z1 - 1.0, p.z + 6.0));
-      camera.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 6.5));
-      camera.lookAt(p.x, 1.6, p.z - 2.2);
-    }
+    if (GameState.sceneMode === 'palace' && palaceRoom) palaceCamera(dt);
   };
 
   var _uh6 = updateHUD;
@@ -1120,13 +1745,28 @@
   setTimeout(tryInit, 60);
 
   window.__X6 = {
-    state: F, girls: GIRLS,
+    state: F, girls: GIRLS, maxWives: MAX_WIVES,
     onPalaceLoaded: onPalaceLoaded,
     drawMapExtras: drawMapExtras,
     openMarriagePanel: openMarriagePanel,
     openWifePanel: openWifePanel,
+    openPrincessPanel: openCandidatePanel,
     openRealmPanel: openRealmPanel,
-    isMarried: function () { return F.married; },
-    getWife: function () { return findGirl(F.wifeId); }
+    openPoolPanel: openPoolPanel,
+    isMarried: function () { return F.wives.length > 0; },
+    getWife: function (id) {
+      var w = getWife(id == null ? F.wifeId : id);
+      if (!w) return null;
+      var g = findGirl(w.id);
+      return g ? { id: g.id, name: g.name, room: w.room, affection: w.affection } : null;
+    },
+    getWives: function () {
+      return F.wives.map(function (w) {
+        var g = findGirl(w.id);
+        return { id: w.id, name: g ? g.name : w.id, room: w.room, affection: w.affection };
+      });
+    },
+    callWifeToPool: callWifeToPool,
+    clearBath: function () { clearBath(false); }
   };
 })();
