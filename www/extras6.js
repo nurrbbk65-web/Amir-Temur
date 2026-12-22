@@ -94,10 +94,16 @@
 
   /* ---------- OILA HOLATI ---------- */
   var F = {
-    wives: [],
+    wives: [], children: [],
     reignGold: 0, reignFood: 0, taxT: 0, foodT: 0, armyT: 0,
     lastGovToast: -999, _wasDeployed: false
   };
+  var childBirth = null;
+  function esc6(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   /* Eski kod bilan moslik uchun birinchi xotin xossalari */
   Object.defineProperties(F, {
     married: { get: function () { return F.wives.length > 0; } },
@@ -153,6 +159,7 @@
 
   function loadF() {
     var loaded = [];
+    F.children = [];
     try {
       var j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (j && typeof j === 'object') {
@@ -162,11 +169,14 @@
             var g = findGirl(w.id);
             if (!g || loaded.length >= MAX_WIVES) return;
             for (var li = 0; li < loaded.length; li++) if (loaded[li].id === g.id) return;
+            var pv = typeof w.pregnant === 'number' ? w.pregnant : 0;
+            if (pv === -1) pv = 0.01;
             loaded.push({
               id: g.id,
               affection: typeof w.affection === 'number' ? clampF(w.affection, 0, 100) : 60,
               lastLine: typeof w.lastLine === 'string' ? w.lastLine : '',
-              room: typeof w.room === 'number' ? w.room | 0 : -1
+              room: typeof w.room === 'number' ? w.room | 0 : -1,
+              pregnant: pv > 0 ? pv : 0
             });
           });
         } else if (j.married && j.wifeId) {
@@ -176,7 +186,21 @@
             id: og.id,
             affection: typeof j.affection === 'number' ? clampF(j.affection, 0, 100) : 60,
             lastLine: '',
-            room: 0
+            room: 0,
+            pregnant: 0
+          });
+        }
+        if (Array.isArray(j.children)) {
+          j.children.forEach(function (ch) {
+            if (!ch || !ch.name) return;
+            var wid = ch.wifeId ? (LEGACY_IDS[ch.wifeId] || ch.wifeId) : null;
+            F.children.push({
+              id: typeof ch.id === 'string' ? ch.id : ('ch' + Date.now() + '_' + F.children.length),
+              name: String(ch.name).slice(0, 20),
+              wifeId: wid,
+              gender: ch.gender === 'qiz' ? 'qiz' : "o'g'il",
+              bornDay: typeof ch.bornDay === 'number' ? ch.bornDay | 0 : 1
+            });
           });
         }
         if (typeof j.reignGold === 'number') F.reignGold = j.reignGold;
@@ -195,8 +219,9 @@
   function saveF() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 2,
+        version: 3,
         wives: F.wives,
+        children: F.children,
         reignGold: F.reignGold,
         reignFood: F.reignFood
       }));
@@ -312,6 +337,24 @@
     add6(g, boxG(0.18, 0.07, 0.05), gold, 0, 1.62, 0.18);
     add6(g, boxG(0.7, 0.9, 0.08), cream, 0, 1.42, -0.22);
     g.userData.legs = [];
+    return g;
+  }
+
+  function makeChild6(kid) {
+    var g = new THREE.Group();
+    var isGirl = kid && kid.gender === 'qiz';
+    var cloth = mat6(isGirl ? 0xe91e63 : 0x1e88e5);
+    var skin = mat6(0xf1c27d), hair = mat6(0x2b1a10), dark = mat6(0x2b1d0c);
+    add6(g, cylG(0.17, 0.3, 0.62, 8), cloth, 0, 0.31, 0);
+    add6(g, boxG(0.36, 0.4, 0.24), cloth, 0, 0.82, 0);
+    add6(g, boxG(0.39, 0.07, 0.27), mat6(0xffd54f), 0, 0.65, 0);
+    add6(g, cylG(0.055, 0.06, 0.42, 6), cloth, -0.24, 0.82, 0, 0, 0, 0.2);
+    add6(g, cylG(0.055, 0.06, 0.42, 6), cloth, 0.24, 0.82, 0, 0, 0, -0.2);
+    add6(g, sphG(0.19, 8, 6), skin, 0, 1.22, 0);
+    add6(g, sphG(0.205, 8, 6), hair, 0, 1.28, -0.05);
+    add6(g, sphG(0.038, 6, 5), dark, -0.065, 1.23, 0.175);
+    add6(g, sphG(0.038, 6, 5), dark, 0.065, 1.23, 0.175);
+    g.scale.setScalar(0.86);
     return g;
   }
 
@@ -831,8 +874,12 @@
       if (!zn.sign) return;
       if (zn.type === 'wife') {
         var w = wifeByRoom(zn.slot), g = w ? findGirl(w.id) : null;
-        if (g) zn.sign.userData.draw('👸 ' + (zn.slot + 1) + '-xona: ' + g.name, '#ffe08a');
-        else zn.sign.userData.draw('🚪 ' + (zn.slot + 1) + "-xona: Bo'sh", '#cfc09b');
+        if (g) {
+          var kc = 0;
+          F.children.forEach(function (c) { if (c.wifeId === g.id) kc++; });
+          zn.sign.userData.draw('👸 ' + (zn.slot + 1) + '-xona: ' + g.name +
+            (w.pregnant > 0 || w.pregnant === -1 ? ' 🤰' : '') + (kc ? ' 👶' + kc : ''), '#ffe08a');
+        } else zn.sign.userData.draw('🚪 ' + (zn.slot + 1) + "-xona: Bo'sh", '#cfc09b');
       } else if (zn.type === 'brides') {
         zn.sign.userData.draw('💍 Kelinlar xonasi', '#ffe08a');
       } else if (zn.type === 'pool') {
@@ -844,7 +891,7 @@
   function refreshWingActors() {
     if (!palaceRoom || typeof worldGroup === 'undefined') return;
     if (actorGroup && actorGroup.parent) actorGroup.parent.remove(actorGroup);
-    removeInteractablesByType(['x6_wife', 'x6_girl', 'x6_pool', 'x6_bathwife']);
+    removeInteractablesByType(['x6_wife', 'x6_girl', 'x6_pool', 'x6_bathwife', 'x6_child']);
     actorGroup = new THREE.Group(); actorGroup.name = 'x6_palace_actors'; worldGroup.add(actorGroup);
     wifeModels = {}; poolInteractable = null; bathMesh = null; poolSteam = [];
     var r = palaceRoom;
@@ -865,6 +912,24 @@
           mesh: model, range: 3.2, type: 'x6_wife', wifeId: g.id,
           label: '👸 ' + g.name + ' — ' + (zn.slot + 1) + '-xona. Gaplashish va boshqaruv',
           action: (function (id) { return function () { openWifePanel(id); }; })(g.id)
+        });
+        // Bu xonadagi farzandlar
+        F.children.filter(function (c) { return c.wifeId === g.id; }).forEach(function (ch, ki) {
+          var cm = makeChild6(ch);
+          var cx = clampF(r.hw + 3.0 + (ki % 2) * 1.35, r.hw + 1.2, r.x1 - 2.4);
+          var cz = clampF(zn.zc - 0.8 + Math.floor(ki / 2) * 1.15, zn.zb + 1.0, zn.ze - 1.0);
+          cm.position.set(cx, 0, cz);
+          cm.rotation.y = -Math.PI / 2;
+          actorGroup.add(cm);
+          interactables.push({
+            mesh: cm, range: 2.4, type: 'x6_child',
+            label: '👶 ' + ch.name + ' — ' + (ch.gender === 'qiz' ? 'qiz' : "o'g'il") + ' farzandingiz',
+            action: (function (kid, mom) {
+              return function () {
+                toast6('👶 ' + kid.name + ' — ' + mom + ' bilan ' + (kid.gender === 'qiz' ? 'qizingiz' : "o'g'lingiz") + ' · ' + (GameState.day - (kid.bornDay || 1)) + ' kunlik', 3600);
+              };
+            })(ch, g.name)
+          });
         });
       } else if (zn.type === 'brides') {
         var locals = GIRLS.filter(function (g) { return !g.realmId && !getWife(g.id); });
@@ -920,6 +985,163 @@
         }
       }
     });
+  }
+
+  /* ---------- FARZAND KO'RISH VA ISM QO'YISH ---------- */
+  function isNightTime() {
+    var h = (typeof GameState !== 'undefined' && typeof GameState.hour === 'number') ? GameState.hour : 12;
+    return h >= 20 || h < 6;
+  }
+
+  function playerInWifeRoom(wifeId) {
+    if (typeof GameState === 'undefined' || GameState.sceneMode !== 'palace' || !palaceRoom) return false;
+    var wi = getWife(wifeId);
+    if (!wi) return false;
+    var p = playerGroup.position, r = palaceRoom;
+    if (p.x < r.hw + 0.3) return false;
+    var zn = findZoneByZ(p.z);
+    return !!(zn && zn.type === 'wife' && zn.slot === (wi.room | 0));
+  }
+
+  function waitForNight() {
+    if (typeof GameState === 'undefined' || GameState.sleeping) return;
+    GameState.hour = 21;
+    if (typeof updateHUD === 'function') updateHUD();
+    closeModal6();
+    toast6('🌙 Kechqurun bo\'ldi (21:00). Endi xotiningizning xonasida birga bo\'lishingiz mumkin!', 4400);
+  }
+
+  function openBedPanel(slot) {
+    var w = wifeByRoom(slot), g = w ? findGirl(w.id) : null;
+    var h = '<div class="x6head"><b>🛏️ ' + (slot + 1) + '-xona karavoti</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    if (w && g) {
+      h += '<div class="x6card">Xonada: <b>' + g.emoji + ' ' + esc6(g.name) + '</b> · 💖 ' + Math.floor(w.affection || 0) + '/100' +
+        (w.pregnant > 0 ? '<br>🤰 Homilador — tug\'ilishiga ~' + Math.ceil(w.pregnant) + ' soniya' : '') +
+        (w.pregnant === -1 ? '<br>👶 Farzand tug\'ilmoqda — ism qo\'ying!' : '') + '</div>';
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
+      h += '<button class="x6btn" data-x6="bedrest" data-id="' + g.id + '">🛏️ Dam olish (tongacha)</button>';
+      if (w.pregnant > 0) h += '<button class="x6btn" disabled>🤰 Homilador</button>';
+      else if (w.pregnant === -1) h += '<button class="x6btn g" data-x6="nameagain" data-id="' + g.id + '">👶 Ism qo\'yish</button>';
+      else if (isNightTime()) h += '<button class="x6btn g" data-x6="baby" data-id="' + g.id + '">💞 Birga bo\'lish (farzand ko\'rish)</button>';
+      else h += '<button class="x6btn" data-x6="waitnight" data-id="' + g.id + '">🌙 Kechqurunni kutish</button>';
+      h += '</div>';
+      if (!isNightTime() && w.pregnant !== -1) {
+        h += '<div style="margin-top:6px;font-size:11.5px;color:#d8c08a">💡 Birga bo\'lish va farzand ko\'rish uchun tunda (20:00–06:00) xotiningizning alohida xonasida bo\'ling.</div>';
+      }
+    } else {
+      h += '<div class="x6card">Bu xona hozircha bo\'sh. Kelinlar xonasida uylanib, xotinlaringizni bu xonalarga joylashtiring.</div>' +
+        '<button class="x6btn" data-x6="bedrest">🛏️ Dam olish (tongacha)</button>';
+    }
+    h += '<div style="margin-top:8px"><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
+    showModal6(h);
+  }
+
+  function showChildNameModal(wi, g, gender) {
+    var h = '<div class="x6head"><b>👶 Farzand tug\'ildi!</b></div>' +
+      '<div class="x6card">' +
+      '<div style="font-size:15px;color:#ffe08a"><b>' + g.emoji + ' ' + esc6(g.name) + '</b> sizga ' +
+      (gender === 'qiz' ? 'qiz' : "o'g'il") + ' farzand tug\'di!</div>' +
+      '<div style="margin-top:6px">Farzandingizga ism qo\'ying — klaviaturada yozib, <b>✅ Ha</b> tugmasini bosing:</div>' +
+      '</div>' +
+      '<input id="x6childName" class="x6inp" type="text" maxlength="20" placeholder="Ism yozing..." autocomplete="off" autocapitalize="words">' +
+      '<div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;align-items:center">' +
+      '<button class="x6btn g" data-x6="nameok" style="font-size:14px;padding:8px 16px">✅ Ha</button></div>' +
+      '<div id="x6nameErr" style="color:#ff9e80;font-size:11.5px;margin-top:5px;min-height:15px"></div>';
+    showModal6(h);
+    setTimeout(function () {
+      var inp = document.getElementById('x6childName');
+      if (inp) {
+        try { inp.focus(); } catch (e) {}
+        inp.addEventListener('keydown', function (ev) {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') { ev.preventDefault(); confirmChildName(); }
+        });
+      }
+    }, 90);
+  }
+
+  function startBirth(wifeId) {
+    var wi = getWife(wifeId), g = wi ? findGirl(wi.id) : null;
+    if (!wi || !g || childBirth) return;
+    wi.pregnant = -1;
+    childBirth = { wifeId: wifeId, gender: Math.random() < 0.5 ? 'qiz' : "o'g'il" };
+    if (typeof GameState !== 'undefined' && GameState.sceneMode === 'palace' && palaceRoom) refreshWingActors();
+    saveF();
+    try { if (typeof AudioSys !== 'undefined' && AudioSys.coin) AudioSys.coin(); } catch (e) {}
+    showChildNameModal(wi, g, childBirth.gender);
+  }
+
+  function reopenChildNameModal(wifeId) {
+    if (childBirth) {
+      var w0 = getWife(childBirth.wifeId), g0 = w0 ? findGirl(w0.id) : null;
+      if (w0 && g0) { showChildNameModal(w0, g0, childBirth.gender); return; }
+    }
+    var wi = wifeId ? getWife(wifeId) : null;
+    if (!wi) {
+      for (var i = 0; i < F.wives.length; i++) if (F.wives[i].pregnant === -1) { wi = F.wives[i]; break; }
+    }
+    if (!wi) return;
+    var g = findGirl(wi.id); if (!g) return;
+    wi.pregnant = -1;
+    childBirth = { wifeId: wi.id, gender: Math.random() < 0.5 ? 'qiz' : "o'g'il" };
+    showChildNameModal(wi, g, childBirth.gender);
+  }
+
+  function confirmChildName() {
+    if (!childBirth) { closeModal6(); return; }
+    var inp = document.getElementById('x6childName');
+    var name = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+    if (!name) {
+      var err = document.getElementById('x6nameErr');
+      if (err) err.textContent = '⚠️ Iltimos, ism yozing!';
+      if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    name = name.slice(0, 20);
+    var wi = getWife(childBirth.wifeId), g = wi ? findGirl(wi.id) : null;
+    if (wi) wi.pregnant = 0;
+    var kid = {
+      id: 'ch' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      name: name,
+      wifeId: wi ? wi.id : null,
+      gender: childBirth.gender,
+      bornDay: (typeof GameState !== 'undefined' && GameState.day) ? GameState.day : 1
+    };
+    F.children.push(kid);
+    if (wi && g) wi.lastLine = '"Farzandimiz ' + name + ' — ko\'z nurimiz, amirim!"';
+    childBirth = null;
+    saveF();
+    if (typeof GameState !== 'undefined' && GameState.sceneMode === 'palace' && palaceRoom) refreshWingActors();
+    if (typeof updateHUD === 'function') updateHUD();
+    closeModal6();
+    toast6('👶 Ism qo\'yildi: ' + name + ' (' + kid.gender + ')! Farzandlar soni: ' + F.children.length, 5000);
+  }
+
+  function tryForBaby(id) {
+    var wi = getWife(id), g = wi ? findGirl(wi.id) : null;
+    if (!wi || !g) return;
+    if (wi.pregnant === -1) { reopenChildNameModal(id); return; }
+    if (wi.pregnant > 0) { closeModal6(); toast6('🤰 ' + g.name + ' allaqachon homilador! Tug\'ilishiga ~' + Math.ceil(wi.pregnant) + ' soniya qoldi.', 3600); return; }
+    if (typeof GameState === 'undefined' || GameState.sceneMode !== 'palace' || !palaceRoom) {
+      toast6('🏯 Farzand ko\'rish uchun saroy ichida, xotiningizning alohida xonasida bo\'ling.', 3800);
+      return;
+    }
+    if (!playerInWifeRoom(id)) {
+      toast6('🚪 Avval ' + g.name + 'ning alohida xonasiga kiring (' + ((wi.room | 0) + 1) + '-xona, o\'ng qanotda).', 4200);
+      return;
+    }
+    if (!isNightTime()) {
+      toast6('🌙 Birga bo\'lish faqat tunda (20:00–06:00) mumkin. Karavotda "Kechqurunni kutish" tugmasini bosing.', 4200);
+      return;
+    }
+    wi.affection = Math.min(100, (wi.affection || 60) + 12);
+    wi.pregnant = 40;
+    wi.lastLine = '"Amirim, bugun oqshom juda baxtliman..."';
+    saveF();
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof GameState !== 'undefined' && GameState.sceneMode === 'palace' && palaceRoom) refreshWingActors();
+    closeModal6();
+    toast6('💞 ' + g.name + ' bilan birga bo\'ldingiz! 🤰 ' + g.name + ' homilador bo\'ldi. ~40 soniyadan keyin farzand tug\'iladi.', 5200);
   }
 
   function wifeRoomRest() {
@@ -1058,8 +1280,8 @@
         var bedBase = add6(worldGroup, boxG(2.25, 0.46, 2.85), mat6(0x5c3818), bedX, 0.23, bedZ);
         interactables.push({
           mesh: bedBase, range: 3.4, type: 'x6_bed',
-          label: '🛏️ ' + (zn.slot + 1) + '-xona karavoti: dam olish',
-          action: wifeRoomRest
+          label: '🛏️ ' + (zn.slot + 1) + '-xona karavoti: dam olish / birga bo\'lish',
+          action: (function (slot) { return function () { openBedPanel(slot); }; })(zn.slot)
         });
         add6(worldGroup, boxG(2.05, 0.26, 2.65), mat6(zn.slot % 2 ? 0x8c231c : 0x154360), bedX, 0.59, bedZ);
         add6(worldGroup, boxG(1.45, 0.2, 0.55), mat6(0xf5e6c4), bedX, 0.79, bedZ - 0.92);
@@ -1225,6 +1447,8 @@
       '#x6m .x6bonus{color:#9dffb0;font-size:11.5px;margin:4px 0}' +
       '#x6m .x6sec{margin:9px 0 4px;color:#ffd573;font-size:13px;font-weight:700;border-left:3px solid #c9a227;padding-left:6px}' +
       '#x6m .x6tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}' +
+      '#x6m .x6inp{width:100%;box-sizing:border-box;margin-top:4px;padding:11px 12px;border-radius:10px;border:1.5px solid #c9a227;background:#150f07;color:#fff3c9;font:16px/1.3 sans-serif;outline:none;user-select:text!important;-webkit-user-select:text!important;touch-action:manipulation!important}' +
+      '#x6m .x6inp:focus{border-color:#ffe08a;box-shadow:0 0 10px rgba(255,224,138,.35)}' +
       '#gov, #x6gov{position:fixed;left:8px;top:132px;z-index:11;display:none;background:linear-gradient(180deg,rgba(42,29,12,.96),rgba(20,14,7,.96));border:1.5px solid #c9a227;border-radius:8px;color:#ffe8b0;font:11px/1.35 sans-serif;padding:5px 8px;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.55)}';
     document.head.appendChild(st);
 
@@ -1252,6 +1476,11 @@
       else if (act === 'bathwith') callWifeToPool(id);
       else if (act === 'bathclear') { clearBath(false); openPoolPanel(); }
       else if (act === 'campaign') { closeModal6(); startCampaignFromPanel(id); }
+      else if (act === 'baby') tryForBaby(id);
+      else if (act === 'bedrest') { closeModal6(); wifeRoomRest(); }
+      else if (act === 'waitnight') waitForNight();
+      else if (act === 'nameok') confirmChildName();
+      else if (act === 'nameagain') reopenChildNameModal(id);
     });
     ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'].forEach(function (ev) {
       modal6.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
@@ -1338,6 +1567,11 @@
     var g = findGirl(wi.id);
     if (!g) { openMarriagePanel(); return; }
     var deployed = !!(window.__X3 && window.__X3.state && window.__X3.state.deployed);
+    var kids = F.children.filter(function (c) { return c.wifeId === wi.id; });
+    var kidsTxt = kids.length ? kids.map(function (c) {
+      return esc6(c.name) + ' (' + (c.gender === 'qiz' ? 'qiz' : "o'g'il") + ')';
+    }).join(', ') : "hali yo'q";
+    var inRoom = playerInWifeRoom(wi.id), nightNow = isNightTime();
     var h = '<div class="x6head"><b>👸 Xotinim: ' + g.emoji + ' ' + g.name + '</b><button class="x6btn" data-x6="close">✕ Yopish</button></div>';
     if (F.wives.length > 1) {
       h += '<div class="x6tabs">';
@@ -1352,16 +1586,24 @@
       '<div style="margin-top:3px">' + g.desc + '</div>' +
       '<div class="x6bonus">✨ ' + g.bonus + '</div>' +
       '<div>💖 Mehribonlik: <b>' + Math.floor(wi.affection || 0) + '</b>/100</div>' +
+      '<div>👶 Farzandlar: <b>' + kidsTxt + '</b></div>' +
+      (wi.pregnant > 0 ? '<div style="color:#ffd8a8">🤰 Homilador — tug\'ilishiga ~' + Math.ceil(wi.pregnant) + ' soniya</div>' : '') +
+      (wi.pregnant === -1 ? '<div style="color:#ffd8a8">👶 Farzand tug\'ilmoqda — ism qo\'ying!</div>' : '') +
       '</div>' +
       '<div class="x6card">' +
       (deployed
         ? '<div style="color:#9dffb0"><b>⚔️ Siz yurishdasiz — ' + wifeNamesTxt() + ' saltanatni boshqarayapti!</b></div><div>Ular soliq yig\'adi, qishloq va saroy ishlarini nazorat qiladi. Hozirgacha yig\'ilgan: 🪙 +' + Math.floor(F.reignGold) + ' · 🌾 +' + Math.floor(F.reignFood) + '</div>'
         : '<div><b>🏯 Siz saroyda — ' + g.name + ' o\'z xonasida sizni kutmoqda.</b></div><div>Siz boshqa davlatga yurish qilsangiz, xotinlaringiz davlatni boshqarib turadi va soliq yig\'adi.</div>') +
       '</div>' +
-      (wi.lastLine ? '<div class="x6card" style="font-style:italic;color:#f5e6c4">' + wi.lastLine + '</div>' : '') +
+      (wi.lastLine ? '<div class="x6card" style="font-style:italic;color:#f5e6c4">' + esc6(wi.lastLine) + '</div>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<button class="x6btn g" data-x6="talk" data-id="' + g.id + '">💬 Suhbatlashish</button>' +
       '<button class="x6btn" data-x6="gift" data-id="' + g.id + '">🎁 Sovg\'a berish (20🪙)</button>' +
+      (wi.pregnant > 0
+        ? '<button class="x6btn" disabled>🤰 Homilador (~' + Math.ceil(wi.pregnant) + 's)</button>'
+        : wi.pregnant === -1
+          ? '<button class="x6btn g" data-x6="nameagain" data-id="' + g.id + '">👶 Farzandga ism qo\'yish</button>'
+          : '<button class="x6btn g" data-x6="baby" data-id="' + g.id + '">' + (inRoom && nightNow ? '💞 Birga bo\'lish (farzand ko\'rish)' : '🌙 Birga bo\'lish (tunda, xonasida)') + '</button>') +
       '<button class="x6btn" data-x6="bathwith" data-id="' + g.id + '">' + (bath.wifeId === g.id ? '🏊 Hovuzda cho\'milmoqda' : '🏊 Hovuzga chaqirish') + '</button>' +
       (F.wives.length < MAX_WIVES ? '<button class="x6btn" data-x6="allgirls">💍 Yana uylanish (' + F.wives.length + '/' + MAX_WIVES + ')</button>' : '') +
       '<button class="x6btn" data-x6="close">✕ Yopish</button>' +
@@ -1387,7 +1629,7 @@
     GameState.gold -= needGold;
     if (K) K.food = Math.max(0, K.food - needFood);
     var first = F.wives.length === 0;
-    F.wives.push({ id: girl.id, affection: 60, lastLine: '', room: slot });
+    F.wives.push({ id: girl.id, affection: 60, lastLine: '', room: slot, pregnant: 0 });
     if (first) {
       F.reignGold = 0; F.reignFood = 0; F.taxT = 0; F.foodT = 0; F.armyT = 0;
       F.lastGovToast = -999; F._wasDeployed = false;
@@ -1513,6 +1755,17 @@
 
   function wifeTick(dt) {
     if (!F.wives.length || typeof GameState === 'undefined' || !GameState.started) return;
+    // Homiladorlik muddatini kamaytirish va farzand tug'ilishini boshlash
+    F.wives.forEach(function (w) {
+      if (w.pregnant > 0) {
+        w.pregnant -= dt;
+        if (w.pregnant <= 0) {
+          w.pregnant = 0;
+          if (!childBirth) startBirth(w.id);
+          else w.pregnant = 0.5;
+        }
+      }
+    });
     var X = window.__X3, STx = X && X.state, K = window.__K4 && window.__K4.state;
     var deployed = !!(STx && STx.deployed);
     var first = findGirl(F.wives[0].id);
@@ -1657,23 +1910,51 @@
     if (!palaceRoom) return;
     var r = palaceRoom, p = playerGroup.position;
     var ca = readCamAngles();
-    var inAnnex = p.x > r.hw - 0.25;
+    var inAnnex = p.x > r.hw + 0.35;
     var zn = findZoneByZ(p.z);
-    var cp = Math.cos(ca.pitch);
-    var dx = Math.sin(ca.yaw) * cp;
-    var dz = Math.cos(ca.yaw) * cp;
-    var dist = inAnnex ? (4.35 + (r.lv - 1) * 0.32) : (7.4 + (r.lv - 1) * 0.75);
-    var tx, tz, ty;
+    var cp = Math.cos(ca.pitch), sp = Math.sin(ca.pitch);
+    var dist = inAnnex ? (4.8 + (r.lv - 1) * 0.32) : (8.0 + (r.lv - 1) * 0.7);
+
+    // Kamera uchun xavfsiz chegaralar (devor ichida qoladi)
+    var b;
     if (inAnnex && zn) {
-      tx = clampF(p.x + dx * dist, r.hw + 0.55, r.x1 - 0.55);
-      tz = clampF(p.z + dz * dist, zn.zb + 0.55, zn.ze - 0.55);
+      b = {
+        minX: r.hw + 0.55, maxX: r.x1 - 0.55,
+        minZ: zn.zb + 0.55, maxZ: zn.ze - 0.55,
+        minY: 1.05, maxY: r.H - 0.45
+      };
     } else {
-      tx = clampF(p.x + dx * dist, -r.hw + 0.75, r.hw - 0.75);
-      tz = clampF(p.z + dz * dist, -r.hd + 0.75, r.hd - 0.75);
+      b = {
+        minX: -r.hw + 0.65,
+        maxX: Math.min(r.hw - 0.05, Math.max(r.hw - 0.65, p.x + 0.25)),
+        minZ: -r.hd + 0.65, maxZ: r.hd - 0.65,
+        minY: 1.05, maxY: r.H - 0.45
+      };
     }
-    ty = clampF(1.55 + Math.sin(ca.pitch) * dist, 1.45, r.H - 0.55);
-    camera.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 8.5));
-    camera.lookAt(p.x, 1.65, p.z);
+
+    // Orbit yo'nalishi: barmoq bilan gorizontal/vertikal aylantirish
+    var offX = Math.sin(ca.yaw) * cp * dist;
+    var offZ = Math.cos(ca.yaw) * cp * dist;
+    var offY = sp * dist + 0.35;
+    var baseY = 1.55;
+
+    // To'siq devorga urilganda kamerani devorga yopishmasdan, joriy nuqtaga yaqinlashtiramiz
+    var t = 1;
+    function limitAxis(pos, delta, minV, maxV) {
+      if (delta > 0.0001) t = Math.min(t, (maxV - pos) / delta);
+      else if (delta < -0.0001) t = Math.min(t, (minV - pos) / delta);
+    }
+    limitAxis(p.x, offX, b.minX, b.maxX);
+    limitAxis(p.z, offZ, b.minZ, b.maxZ);
+    limitAxis(baseY, offY, b.minY, b.maxY);
+    t = clampF(t, 0.16, 1);
+
+    var tx = clampF(p.x + offX * t, b.minX, b.maxX);
+    var tz = clampF(p.z + offZ * t, b.minZ, b.maxZ);
+    var ty = clampF(baseY + offY * t, b.minY, b.maxY);
+
+    camera.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 10));
+    camera.lookAt(p.x, 1.55, p.z);
   }
 
   /* ============================================================
@@ -1721,8 +2002,12 @@
 
   var _cam6 = updateCamera;
   updateCamera = function (dt) {
+    if (typeof GameState !== 'undefined' && GameState.sceneMode === 'palace' && palaceRoom) {
+      // Qasr ichida faqat erkin orbit kamera ishlaydi (eski qotib turuvchi kamera aralashmaydi)
+      palaceCamera(dt);
+      return;
+    }
     _cam6(dt);
-    if (GameState.sceneMode === 'palace' && palaceRoom) palaceCamera(dt);
   };
 
   var _uh6 = updateHUD;
