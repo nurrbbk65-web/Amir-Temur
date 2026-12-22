@@ -798,7 +798,7 @@
   function ensureMapUI() {
     if (mapEl) return;
     mapEl = document.createElement('div'); mapEl.id = 'x3map';
-    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Temuriylar xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 👑 Samarqand (poytaxt) · 🌊 Dengiz va daryolar · ⚔️ Boshqa davlat qo\'shini (davlatga bosing — tez safar)</div></div>';
+    mapEl.innerHTML = '<div class="x3map-wrap"><div class="x3map-top"><b>🗺️ Temuriylar xaritasi</b><span id="x3map-info"></span><button class="x3btn" id="x3map-close">✕ Yopish</button></div><canvas id="x3map-cv"></canvas><div class="x3map-legend">🏰 Davlat · 🏘️ Viloyat va qishloqlar · 🏕️ Lager · 🟡 Siz · ⚔️ Yurish · 👑 Samarqand (poytaxt) · 🌊 Dengiz va daryolar · Viloyat yoki qishloqqa bosing — tez safar</div></div>';
     document.body.appendChild(mapEl);
     mapCv = mapEl.querySelector('#x3map-cv');
     mapEl.querySelector('#x3map-close').addEventListener('click', closeWorldMap);
@@ -809,6 +809,7 @@
     mapCv.addEventListener('click', function (e) {
       var rect = mapCv.getBoundingClientRect(), W = rect.width, H = rect.height;
       var px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * H;
+      if (window.__X7 && window.__X7.mapClick && window.__X7.mapClick(px, py, W)) return;
       var best = null, bd = 1e9;
       REALMS.forEach(function (R) {
         var p = mapXY(R.x, R.z, W), d = Math.hypot(p.x - px, p.y - py);
@@ -946,6 +947,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(mapBase, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (window.__X7 && window.__X7.drawMapUnder) { try { window.__X7.drawMapUnder(g, W, s, ST); } catch (e) {} }
     // davlat hududlari shu'lası
     REALMS.forEach(function (R) {
       var p = mapXY(R.x, R.z, W), rad = Math.max(18, 30 * s), conq = !!ST.conquered[R.id];
@@ -1008,7 +1010,8 @@
     g.restore();
     if (window.__X6 && window.__X6.drawMapExtras) { try { window.__X6.drawMapExtras(g, W, s, mapXY, REALMS, ST); } catch (e) {} }
     var info = mapEl.querySelector('#x3map-info');
-    if (info) info.textContent = 'Davlatlar: ' + Object.keys(ST.conquered).length + '/' + REALMS.length;
+    if (info) info.textContent = 'Davlatlar: ' + Object.keys(ST.conquered).length + '/' + REALMS.length +
+      (window.__X7 ? ' · Viloyatlar: ' + window.__X7.provinces.length + ' · Qishloqlar: ' + window.__X7.villages.length : '');
   }
   function openWorldMap() {
     ensureMapUI();
