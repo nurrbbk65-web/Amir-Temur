@@ -55,7 +55,6 @@
     '#x8left>*{position:static!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;max-width:100%!important;width:auto!important;pointer-events:none!important}',
     '#needs{padding:3px 6px!important;font-size:10px!important;line-height:1.3!important;font-weight:700!important}',
     '#k4hud{padding:3px 6px!important;font-size:9.5px!important;line-height:1.3!important;max-width:100%!important}',
-    '#x6gov{padding:3px 6px!important;font-size:9.5px!important;line-height:1.3!important;max-width:100%!important}',
 
     /* Yuqori markazdagi buyruq matni */
     '#x3h{left:50%!important;top:42px!important;transform:translateX(-50%)!important;max-width:32vw!important;font-size:9.5px!important;line-height:1.3!important;padding:2px 7px!important;border-radius:8px!important;z-index:11!important}',
@@ -111,7 +110,7 @@
       box.id = 'x8left';
       document.body.appendChild(box);
     }
-    ['needs', 'k4hud', 'x6gov'].forEach(function (id) {
+    ['needs', 'k4hud'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el && el.parentNode !== box) box.appendChild(el);
     });

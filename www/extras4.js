@@ -687,7 +687,7 @@
     }
 
     updateHUD();
-    showToast(pInfo().icon + ' ' + pInfo().name + ' taxt zali. Ekranni surib kamerani aylantiring! O\'ng tomonda — xotinlar xonalari, kelinlar xonasi va hovuz.');
+    showToast(pInfo().icon + ' ' + pInfo().name + ' taxt zali. Ekranni surib kamerani aylantiring! Vazir, savdogar va sarkarda bilan gaplashing.');
   }
 
   /* ---------- SAHNA: DASHTDAGI QASR VA QISHLOQ ---------- */
