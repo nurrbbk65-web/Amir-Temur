@@ -376,8 +376,13 @@
   }
   function updSetup() {
     var i = +$('x3i').value, c = +$('x3c').value, R = realm(ST.setup.realm), pw = i + c * 1.8, r = pw / R.str;
+    // extras9 yuklangan bo'lsa — taktik jangdagi haqiqiy kuch nisbatini ko'rsatamiz
+    var tactical = !!(window.__X9 && window.__X9.campaignEstimate);
+    if (tactical) r = window.__X9.campaignEstimate(i, c, R);
     $('x3vi').textContent = i; $('x3vc').textContent = c;
-    $('x3sum').innerHTML = 'Jami: <b>' + (i + c) + '</b> jangchi — ' + (r > 1.25 ? '✅ ustunlik sizda' : r > 0.9 ? '⚠️ kuchlar teng' : "❌ xavfli, yengilish ehtimoli katta");
+    $('x3sum').innerHTML = 'Jami: <b>' + (i + c) + '</b> jangchi — ' + (tactical
+      ? (r > 0.8 ? '✅ ustunlik sizda' : r > 0.72 ? '⚠️ kuchlar teng' : "❌ xavfli, yengilish ehtimoli katta")
+      : (r > 1.25 ? '✅ ustunlik sizda' : r > 0.9 ? '⚠️ kuchlar teng' : "❌ xavfli, yengilish ehtimoli katta"));
   }
 
   /* ---------- HARAKATLAR ---------- */
@@ -637,17 +642,32 @@
     } else if (d.phase === 'battle') {
       d.t += dt * k;
       for (i = 0; i < col.children.length; i++) { var c = col.children[i]; c.position.x += Math.sin(T * 9 + i) * 0.05; c.position.z += Math.sin(T * 7 + i * 2) * 0.05; animLegs(c, true, T * 1.5); }
-      if (d.t >= 7) resolveBattle(d, R);
+      if (d.t >= 7) {
+        // extras9 mavjud bo'lsa — jang avtomatik hisoblanmaydi, taktik maydonda boshlanadi
+        if (window.__X9 && window.__X9.requestCampaignBattle && window.__X9.requestCampaignBattle(d, R)) d.phase = 'x9wait';
+        else resolveBattle(d, R);
+      }
     }
     if (d.leader !== 'me') {
       var L = cmdById(d.leader).obj; L.position.x = col.position.x + Math.sin(col.rotation.y) * 6; L.position.z = col.position.z + Math.cos(col.rotation.y) * 6; L.rotation.y = col.rotation.y;
     }
   }
+  var x9Pending = null; // extras9 taktik jangidan kelgan natijani kutish
   function resolveBattle(d, R) {
-    var skill = d.leader === 'me' ? 1.08 : cmdById(d.leader).skill;
-    var A = (d.inf + d.cav * 1.8) * skill * rnd(0.88, 1.14), D = R.str * rnd(0.9, 1.2), win = A > D, ratio = D / A, lf;
-    lf = win ? clamp(ratio * 0.55, 0.05, 0.6) : clamp(rnd(0.75, 0.95), 0.75, 0.98);
-    var si = Math.round(d.inf * (1 - lf)), sc = Math.round(d.cav * (1 - lf * 0.9)), loot = 0;
+    var win, ratio, lf, si, sc, loot = 0;
+    var xr = (x9Pending && x9Pending.d === d) ? x9Pending : null;
+    x9Pending = null;
+    if (xr) {
+      win = !!xr.win;
+      si = clamp(Math.round(xr.si || 0), 0, d.inf);
+      sc = clamp(Math.round(xr.sc || 0), 0, d.cav);
+    } else {
+      var skill = d.leader === 'me' ? 1.08 : cmdById(d.leader).skill;
+      var A = (d.inf + d.cav * 1.8) * skill * rnd(0.88, 1.14), D = R.str * rnd(0.9, 1.2);
+      win = A > D; ratio = D / A;
+      lf = win ? clamp(ratio * 0.55, 0.05, 0.6) : clamp(rnd(0.75, 0.95), 0.75, 0.98);
+      si = Math.round(d.inf * (1 - lf)); sc = Math.round(d.cav * (1 - lf * 0.9));
+    }
     var lostI = d.inf - si, lostC = d.cav - sc;
     if (win) { ST.conquered[R.id] = true; markConquered(R); loot = Math.round(R.str * 0.12); si += Math.round(loot * 0.8); sc += Math.round(loot * 0.2); }
     d.surv = { inf: si, cav: sc }; d.win = win; d.phase = 'back';
@@ -659,6 +679,14 @@
     showModal('<h3>' + (win ? '🏆 G\'alaba!' : '💀 Mag\'lubiyat') + '</h3><p>' + R.city + ' (' + R.name + '): ' + (win ? "qal'a Sohibqiron bayrog'i ostida." : "qo'shin tor-mor bo'ldi.") + '</p><div>🛡️ Piyoda yo\'qotish: <b>' + lostI + '</b><br>🐎 Otliq yo\'qotish: <b>' + lostC + '</b>' +
       (win ? '<br>🎖️ Yangi jangchilar qo\'shildi: <b>+' + loot + '</b>' : '') + '</div><div style="text-align:right;margin-top:8px">' + btn('close', 'Yopish') + '</div>');
     ST.panel = 'result';
+  }
+  // extras9 taktik jangi tugagach natijani shu yerga topshiradi
+  function finishCampaign(win, inf, cav) {
+    var d = ST.deployed; if (!d) return false;
+    var R = realm(d.realm); if (!R) return false;
+    x9Pending = { d: d, win: !!win, si: inf, sc: cav };
+    resolveBattle(d, R);
+    return true;
   }
   function finishReturn() {
     var d = ST.deployed; if (!d) return;
@@ -679,7 +707,7 @@
       s += ' ' + ARR[(Math.round(rel / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(Math.hypot(dx, dz)) + ' m';
     }
     s += '<br>🛡️ ' + ST.army.inf + ' &nbsp;🐎 ' + ST.army.cav + ' &nbsp;🏕️ ' + ST.camps.length + ' &nbsp;(' + totalArmy() + '/' + capacity() + ')';
-    var d = ST.deployed; if (d) s += '<br>⚔️ ' + (d.phase === 'out' ? "Yurish davom etmoqda" : d.phase === 'battle' ? 'Jang ketmoqda: ' + Math.min(100, Math.round(d.t / 7 * 100)) + '%' : 'Qaytmoqda');
+    var d = ST.deployed; if (d) s += '<br>⚔️ ' + (d.phase === 'x9wait' ? 'Taktik jang ketmoqda' : d.phase === 'out' ? "Yurish davom etmoqda" : d.phase === 'battle' ? 'Jang boshlanmoqda: ' + Math.min(100, Math.round(d.t / 7 * 100)) + '%' : 'Qaytmoqda');
     $('x3h').innerHTML = s;
   }
 
@@ -1063,6 +1091,7 @@
     window.__X3 = {
       realms: REALMS, state: ST, cmds: CMDS, camps: CAMPS, scene: scene, root: root,
       openPanel: openPanel, closePanel: closeModal, teleport: teleport, toast: toast,
+      save: save, finishCampaign: finishCampaign,
       openSetup: function (id) { ST.setup = { realm: id }; openPanel('setup'); }
     };
     toast('🏰 extras3 yuklandi: katta xarita, davlatlar, lagerlar', 4000);
