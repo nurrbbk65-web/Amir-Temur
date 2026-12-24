@@ -410,6 +410,7 @@
     bar.querySelector('#x10exit').addEventListener('click', function (e) { e.preventDefault(); if (window.__X11 && window.__X11.onExitBtn && window.__X11.onExitBtn()) return; exitMap(false); });
     bar.querySelector('#x10map2d').addEventListener('click', function (e) {
       e.preventDefault();
+      if (window.__X11 && window.__X11.isInterior && window.__X11.isInterior()) return;
       if (window.__X3 && window.__X3.openWorldMap) window.__X3.openWorldMap();
     });
 
@@ -584,7 +585,7 @@
     var mv = new THREE.Vector3(moveRight, 0, -moveForward);
     if (mv.lengthSq() > 0.01) {
       mv.normalize();
-      var speed = GameState.isMounted ? 32 : 18;
+      var speed = (GameState.isMounted ? 32 : 18) * (window.__X12 && window.__X12.weatherSpeed ? window.__X12.weatherSpeed() : 1);
       var p = playerGroup.position;
       var nx = p.x + mv.x * speed * dt, nz = p.z + mv.z * speed * dt;
       nx = clamp(nx, -HALF + 22, HALF - 22); nz = clamp(nz, -HALF + 22, HALF - 22);

@@ -60,7 +60,8 @@
       inf: { atk: 1.00, hp: 1.00, spd: 3.4, range: 0, icon: '🛡️' },
       archer: { atk: 0.62, hp: 0.70, spd: 3.0, range: 26, icon: '🏹' },
       cav: { atk: 1.55, hp: 1.25, spd: 6.2, range: 0, charge: 1.9, icon: '🐎' },
-      guard: { atk: 1.45, hp: 1.55, spd: 3.8, range: 0, vsCmd: 1.5, icon: '👑' }
+      guard: { atk: 1.45, hp: 1.55, spd: 3.8, range: 0, vsCmd: 1.5, icon: '👑' },
+      elephant: { atk: 1.9, hp: 2.2, spd: 2.8, range: 0, vsCmd: 1.35, icon: '🐘' }
     },
     enemy: {
       inf: { atk: 0.88, hp: 1.00, spd: 3.3, range: 0, icon: '🛡️' },
@@ -70,13 +71,14 @@
       commander: { atk: 2.20, hp: 4.00, spd: 4.4, range: 0, icon: '👑' }
     }
   };
-  var VIS = { inf: 6, archer: 5, cav: 4, guard: 4, commander: 1 };
+  var VIS = { inf: 6, archer: 5, cav: 4, guard: 4, elephant: 2, commander: 1 };
 
   var RECRUITS = [
     { key: 'inf', name: 'Piyoda', icon: '🛡️', qty: 10, cost: { gold: 200, food: 40, goods: 0 }, desc: "Qalqon va qilichli asosiy kuch. Markazda jang qiladi." },
     { key: 'archer', name: 'Kamonchi', icon: '🏹', qty: 5, cost: { gold: 150, food: 0, goods: 12 }, desc: "Uzoqdan o'q otadi. Otliq dushmondan qo'riqlang." },
     { key: 'cav', name: 'Otliq', icon: '🐎', qty: 5, cost: { gold: 275, food: 40, goods: 12 }, desc: "Tez harakatlanadi, birinchi zarbasi kuchli. Qanotlarda jang qiladi." },
-    { key: 'guard', name: "Qo'riqchi", icon: '👑', qty: 3, cost: { gold: 240, food: 0, goods: 15 }, desc: "Sohibqiron qo'riqchisi. Chidamli, qo'mondonga qarshi ustun." }
+    { key: 'guard', name: "Qo'riqchi", icon: '👑', qty: 3, cost: { gold: 240, food: 0, goods: 15 }, desc: "Sohibqiron qo'riqchisi. Chidamli, qo'mondonga qarshi ustun." },
+    { key: 'elephant', name: 'Jangovar fil', icon: '🐘', qty: 1, cost: { gold: 650, food: 80, goods: 25 }, desc: "Harbiy fil: juda chidamli va kuchli zarba beradi. Hashamatli saf uchun. (Mustaqil jangda qatnashadi.)" }
   ];
 
   var FOES = [
@@ -103,6 +105,7 @@
     return {
       archers: 20,
       guards: 6,
+      elephants: 0,
       banner: { color: '#154360', emblem: 'tamga', name: "Temuriylar tug'i", level: 1 },
       wins: 0,
       losses: 0
@@ -115,6 +118,7 @@
       if (j && typeof j === 'object') {
         if (typeof j.archers === 'number' && isFinite(j.archers)) s.archers = Math.max(0, Math.floor(j.archers));
         if (typeof j.guards === 'number' && isFinite(j.guards)) s.guards = Math.max(0, Math.floor(j.guards));
+        if (typeof j.elephants === 'number' && isFinite(j.elephants)) s.elephants = Math.max(0, Math.floor(j.elephants));
         if (typeof j.wins === 'number') s.wins = Math.max(0, Math.floor(j.wins));
         if (typeof j.losses === 'number') s.losses = Math.max(0, Math.floor(j.losses));
         if (j.banner && typeof j.banner === 'object') {
@@ -131,7 +135,7 @@
   function saveS() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        archers: S.archers, guards: S.guards, wins: S.wins, losses: S.losses, banner: S.banner
+        archers: S.archers, guards: S.guards, elephants: S.elephants, wins: S.wins, losses: S.losses, banner: S.banner
       }));
     } catch (e) {}
   }
@@ -236,17 +240,18 @@
       inf: Math.max(0, Math.floor(a.inf || 0)),
       cav: Math.max(0, Math.floor(a.cav || 0)),
       archer: Math.max(0, Math.floor(S.archers || 0)),
-      guard: Math.max(0, Math.floor(S.guards || 0))
+      guard: Math.max(0, Math.floor(S.guards || 0)),
+      elephant: Math.max(0, Math.floor(S.elephants || 0))
     };
   }
-  function totalOf(a) { return (a.inf || 0) + (a.cav || 0) + (a.archer || 0) + (a.guard || 0); }
+  function totalOf(a) { return (a.inf || 0) + (a.cav || 0) + (a.archer || 0) + (a.guard || 0) + (a.elephant || 0); }
   function cap() {
     var X = getX3();
     var camps = X && X.state && X.state.camps ? X.state.camps.length : 0;
     return 300 + camps * 1000;
   }
   function powerOf(a) {
-    return (a.inf || 0) * 1.0 + (a.cav || 0) * 2.0 + (a.archer || 0) * 1.1 + (a.guard || 0) * 2.1;
+    return (a.inf || 0) * 1.0 + (a.cav || 0) * 2.0 + (a.archer || 0) * 1.1 + (a.guard || 0) * 2.1 + (a.elephant || 0) * 3.4;
   }
   function bannerLevel() { return Math.max(1, Math.min(3, S.banner.level | 0 || 1)); }
   function bannerAtk() { return BANNER_LEVELS[bannerLevel() - 1].atk; }
@@ -407,7 +412,8 @@
       inf: { tunic: 0x1f4e79, hat: 0xd4a347, shield: 0x2e86c1 },
       archer: { tunic: 0x1e6b3a, hat: 0xc9a227, shield: 0x2d8f52 },
       cav: { tunic: 0x154360, hat: 0xd4a347, shield: 0x2874a6 },
-      guard: { tunic: 0x0b2c4d, hat: 0xffd54f, shield: 0xd4a347 }
+      guard: { tunic: 0x0b2c4d, hat: 0xffd54f, shield: 0xd4a347 },
+      elephant: { tunic: 0x6e4a2a, hat: 0xd4a347, shield: 0x8e6b3a }
     },
     enemy: {
       inf: { tunic: 0x7b241c, hat: 0x37474f, shield: 0x922b21 },
@@ -468,6 +474,28 @@
     });
     return g;
   }
+  function makeElephantVisual() {
+    var g = new THREE.Group();
+    var hide = 0x6b5a4a, dark = 0x4b3d32, tusk = 0xf3ead2, cloth = 0x8a1f1a;
+    addBox(g, 1.5, 1.15, 2.15, hide, 0, 1.35, 0);
+    [[-0.55, 0.65], [0.55, 0.65], [-0.55, -0.65], [0.55, -0.65]].forEach(function (p) {
+      addBox(g, 0.38, 1.05, 0.38, dark, p[0], 0.52, p[1]);
+    });
+    addBox(g, 0.95, 0.85, 0.95, hide, 0, 1.9, 1.2);
+    addBox(g, 0.62, 0.78, 0.42, hide, 0, 1.6, 1.78);
+    addBox(g, 0.54, 0.24, 1.0, cloth, 0, 2.03, 0.1);
+    addBox(g, 1.65, 0.16, 0.62, 0xd4a347, 0, 1.95, 0.1);
+    addBox(g, 0.16, 0.5, 0.16, tusk, -0.32, 1.35, 1.9);
+    addBox(g, 0.16, 0.5, 0.16, tusk, 0.32, 1.35, 1.9);
+    addBox(g, 0.26, 0.1, 0.1, dark, -0.45, 1.95, 1.55);
+    addBox(g, 0.26, 0.1, 0.1, dark, 0.45, 1.95, 1.55);
+    addBox(g, 0.75, 0.55, 0.7, 0x1e4e79, 0, 2.55, -0.1);
+    var arm = new THREE.Group(); arm.position.set(-0.95, 2.5, 0.2); g.add(arm);
+    addBox(arm, 0.05, 0.95, 0.05, 0x5b4026, 0, 0.45, 0);
+    addBox(arm, 0.55, 0.35, 0.04, 0xd4a347, 0.3, 0.8, 0);
+    g.userData.arm = arm;
+    return g;
+  }
   function makeRiderVisual(side, type) {
     var holder = new THREE.Group();
     holder.add(makeHorseVisual(side, type));
@@ -496,9 +524,9 @@
      GURUH (SQUAD) YARATISH
      ============================================================ */
   function formationOffsets(type, n, side) {
-    var cols = type === 'cav' ? 2 : type === 'guard' ? 2 : 3;
-    var sx = type === 'cav' ? 1.9 : type === 'guard' ? 1.5 : 1.2;
-    var sz = type === 'cav' ? 1.7 : 1.12;
+    var cols = type === 'cav' ? 2 : type === 'guard' ? 2 : type === 'elephant' ? 1 : 3;
+    var sx = type === 'cav' ? 1.9 : type === 'guard' ? 1.5 : type === 'elephant' ? 2.9 : 1.2;
+    var sz = type === 'cav' ? 1.7 : type === 'elephant' ? 3.1 : 1.12;
     var back = side === 'ally' ? 1 : -1;
     var arr = [];
     for (var i = 0; i < n; i++) {
@@ -544,7 +572,7 @@
     var visN = Math.min(VIS[sq.type] || 4, Math.max(1, Math.ceil(sq.maxCount)));
     var offs = formationOffsets(sq.type, visN, sq.side);
     for (var i = 0; i < visN; i++) {
-      var vg = sq.type === 'cav' ? makeRiderVisual(sq.side, sq.type) : makeSoldierVisual(sq.side, sq.type);
+      var vg = sq.type === 'cav' ? makeRiderVisual(sq.side, sq.type) : sq.type === 'elephant' ? makeElephantVisual() : makeSoldierVisual(sq.side, sq.type);
       vg.position.set(offs[i].x, 0, offs[i].z);
       vg.rotation.y = sq.side === 'ally' ? Math.PI : 0;
       obj.add(vg);
@@ -685,7 +713,7 @@
       cd: { center: 0, flank: 0, commander: 0, volley: 0, rally: 0 },
       squads: [], fx: [], cmd: null, group: new THREE.Group(),
       hudT: 0, labelT: 0, selected: null,
-      orig: { inf: cfg.army.inf || 0, cav: cfg.army.cav || 0, archer: cfg.army.archer || 0, guard: cfg.army.guard || 0 },
+      orig: { inf: cfg.army.inf || 0, cav: cfg.army.cav || 0, archer: cfg.army.archer || 0, guard: cfg.army.guard || 0, elephant: cfg.army.elephant || 0 },
       enemyOrig: null
     };
     return B;
@@ -738,6 +766,7 @@
     }
     if (a.archer > 0) createSquad(B, { id: 'a_arc', side: 'ally', type: 'archer', name: 'Kamonchilar', count: a.archer, x: 0, z: 17, bucket: 'archer', order: { type: 'advance' } }, btex);
     if (a.guard > 0) createSquad(B, { id: 'a_grd', side: 'ally', type: 'guard', name: "Qo'riqchilar", count: a.guard, x: 8.5, z: 14, bucket: 'guard', order: { type: 'advance' } }, btex);
+    if (a.elephant > 0) createSquad(B, { id: 'a_ele', side: 'ally', type: 'elephant', name: "Jangovar fillar", count: a.elephant, x: -8.5, z: 14, bucket: 'elephant', order: { type: 'advance' } }, btex);
 
     // dushman guruhlari
     var ec = enemyCounts(B.enemyPower);
@@ -1508,7 +1537,7 @@
      ============================================================ */
   function collectResult(B, win, reason) {
     var factor = win ? 1 : (reason === 'retreat' ? 0.75 : 0.85);
-    var surv = { inf: 0, cav: 0, archer: 0, guard: 0 };
+    var surv = { inf: 0, cav: 0, archer: 0, guard: 0, elephant: 0 };
     B.squads.forEach(function (s) {
       if (s.side !== 'ally') return;
       var left = 0;
@@ -1595,6 +1624,7 @@
     }
     S.archers = result.surv.archer;
     S.guards = result.surv.guard;
+    S.elephants = result.surv.elephant || 0;
     if (win) {
       loot = standaloneLoot(B);
       addLoot(loot, true);
@@ -1619,7 +1649,7 @@
   function resHtml() {
     var r = res(), a = roster(), tot = totalOf(a);
     return '🪙 <b>' + r.gold + '</b> · 🌾 <b>' + r.food + '</b> · 📦 <b>' + r.goods + '</b><br>' +
-      '🛡️ ' + a.inf + ' · 🏹 ' + a.archer + ' · 🐎 ' + a.cav + ' · 👑 ' + a.guard +
+      '🛡️ ' + a.inf + ' · 🏹 ' + a.archer + ' · 🐎 ' + a.cav + ' · 👑 ' + a.guard + ' · 🐘 ' + a.elephant +
       ' <span class="x9muted">(jami ' + tot + '/' + cap() + ')</span>';
   }
 
@@ -1638,7 +1668,7 @@
       h += '<div class="x9muted" style="margin-bottom:4px">Askarlar oltin, oziq (🌾) va mol (📦) evaziga yollanadi. Oziq va molni savdo bozorida ham topasiz.</div>';
       RECRUITS.forEach(function (rc) {
         var afford = canAfford(rc.cost), room = tot + rc.qty <= cap();
-        var cur = rc.key === 'inf' ? a.inf : rc.key === 'archer' ? a.archer : rc.key === 'cav' ? a.cav : a.guard;
+        var cur = a[rc.key] || 0;
         h += '<div class="x9card2"><div class="x9row2"><div><b>' + rc.icon + ' ' + rc.name + '</b> <span class="x9muted">× ' + rc.qty + ' ta</span><br><span class="x9muted">' + rc.desc + '</span></div>' +
           '<div style="text-align:right">' + costText(rc.cost) + '<br>' +
           '<button class="x9btn g" data-x9m="recruit" data-key="' + rc.key + '"' + ((!afford || !room) ? ' disabled' : '') + '>➕ ' + rc.qty + ' ta yollash</button></div></div>' +
@@ -1672,7 +1702,7 @@
       var X = getX3();
       if (X && X.state && X.state.deployed) blocked = '🐎 Hozir yurishdagi qo\'shin bor — u qaytgach yangi jang boshlashingiz mumkin.';
       h += '<div class="x9card2"><b>🎖️ Sizning qo\'shiningiz</b><div style="margin-top:3px">' +
-        '🛡️ Piyoda: <b>' + a.inf + '</b> · 🏹 Kamonchi: <b>' + a.archer + '</b> · 🐎 Otliq: <b>' + a.cav + '</b> · 👑 Qo\'riqchi: <b>' + a.guard + '</b><br>' +
+        '🛡️ Piyoda: <b>' + a.inf + '</b> · 🏹 Kamonchi: <b>' + a.archer + '</b> · 🐎 Otliq: <b>' + a.cav + '</b> · 👑 Qo\'riqchi: <b>' + a.guard + '</b> · 🐘 Fil: <b>' + a.elephant + '</b><br>' +
         '<span class="x9muted">Jang kuchi: ~' + Math.round(p) + ' · Banner: ' + BANNER_LEVELS[bannerLevel() - 1].name + ' (×' + bannerAtk().toFixed(2) + ')</span></div>' +
         '<div class="x9muted" style="margin-top:4px">G\'alaba: <b>' + S.wins + '</b> · Mag\'lubiyat: <b>' + S.losses + '</b></div>' +
         (blocked ? '<div style="margin-top:4px;color:#ffb199">' + blocked + '</div>' : '') + '</div>';
@@ -1720,6 +1750,7 @@
       row('🏹', 'Kamonchi', r.surv.archer, r.orig.archer) +
       row('🐎', 'Otliq', r.surv.cav, r.orig.cav) +
       row('👑', "Qo'riqchi", r.surv.guard, r.orig.guard) +
+      (r.orig.elephant ? row('🐘', 'Jangovar fil', r.surv.elephant || 0, r.orig.elephant) : '') +
       '</div>';
     if (r.win) {
       h += '<div class="x9card2"><b>🎁 O\'lja</b><div class="x9row2"><span>🪙 Oltin</span><span><b>+' + r.loot.gold + '</b></span></div>' +
@@ -1762,6 +1793,7 @@
     else if (rc.key === 'cav' && X) X.state.army.cav += rc.qty;
     else if (rc.key === 'archer') S.archers += rc.qty;
     else if (rc.key === 'guard') S.guards += rc.qty;
+    else if (rc.key === 'elephant') S.elephants += rc.qty;
     saveAll();
     toast(rc.icon + ' +' + rc.qty + ' ' + rc.name + " qo'shildi!", 2000);
     updateHUD();

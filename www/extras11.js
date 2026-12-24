@@ -91,19 +91,24 @@
 
   /* ---------- DIPLOMATIYA HOLATI ---------- */
   var DIPLO_KEY = 'x11_diplo_v1';
-  var DIPLO = { alliances: {}, attacks: {}, troopCd: {} };
+  var DIPLO = { alliances: {}, attacks: {}, troopCd: {}, relations: {} };
   function loadDiplo() {
     try {
       var j = JSON.parse(localStorage.getItem(DIPLO_KEY) || 'null');
       if (j && typeof j === 'object') {
         if (j.alliances && typeof j.alliances === 'object') DIPLO.alliances = j.alliances;
         if (j.attacks && typeof j.attacks === 'object') DIPLO.attacks = j.attacks;
+        if (j.troopCd && typeof j.troopCd === 'object') DIPLO.troopCd = j.troopCd;
+        if (j.relations && typeof j.relations === 'object') DIPLO.relations = j.relations;
       }
     } catch (e) {}
   }
   function saveDiplo() {
     try {
-      localStorage.setItem(DIPLO_KEY, JSON.stringify({ alliances: DIPLO.alliances, attacks: DIPLO.attacks }));
+      localStorage.setItem(DIPLO_KEY, JSON.stringify({
+        alliances: DIPLO.alliances, attacks: DIPLO.attacks,
+        troopCd: DIPLO.troopCd, relations: DIPLO.relations
+      }));
     } catch (e) {}
   }
   loadDiplo();
@@ -265,10 +270,18 @@
     var ruler = interior.ruler;
     if (DIPLO.alliances[id]) {
       delete DIPLO.alliances[id];
+      DIPLO.relations[id] = Math.max(-100, (DIPLO.relations[id] || 0) - 25);
       audienceLine = '"Afsus... Ittifoqimiz buzildi. Endi har kim o\'z yo\'lida."';
       toast("💔 " + ruler.name + " bilan ittifoq buzildi.", 3000);
     } else {
+      var rel = DIPLO.relations[id] || 0;
+      if (rel < 20) {
+        audienceLine = '"Ittifoq tuzish uchun avval ishonch kerak, Sohibqiron. Menga sovg\'a keltiring yoki topshirig\'imni bajaring."';
+        toast("🤝 Ittifoq uchun munosabat kamida +20 bo'lishi kerak (hozir " + (rel >= 0 ? '+' : '') + rel + ").", 3600);
+        dlgMode = 'main'; renderInteriorPanel(); return;
+      }
       DIPLO.alliances[id] = true;
+      DIPLO.relations[id] = Math.min(100, rel + 25);
       audienceLine = '"Ittifoq tuzildi! Sohibqiron, sizning dushmaningiz mening dushmanimdir. Buyuringiz!"';
       toast("🤝 " + ruler.title + " " + ruler.name + " bilan ittifoq tuzildi!", 3600);
     }
@@ -304,6 +317,11 @@
     target.str = Math.max(200, Math.round(target.str * (1 - dmg)));
     DIPLO.attacks[cur] = targetId;
     saveDiplo();
+    try {
+      window.dispatchEvent(new CustomEvent('x11:attack', {
+        detail: { attacker: cur, target: targetId, oldStr: old, newStr: target.str }
+      }));
+    } catch (e) {}
     audienceLine = '"Xo\'p, ittifoqchilik hurmati! Qo\'shinim ' + target.name + ' (' + target.city + ') tomon otlandi. Dushman kuchi ' + old + ' dan ' + target.str + ' ga tushdi."';
     toast("⚔️ " + self.name + " qo'shini " + target.name + " ga yurish qildi! Kuch: " + old + " → " + target.str, 4500);
     dlgMode = 'main';
@@ -770,6 +788,14 @@
       html += mbtn('leave-interior', '🚪 Shahardan chiqish') + '</div>';
     }
     dlg.innerHTML = html;
+    if (window.__X12 && typeof window.__X12.renderHook === 'function') {
+      try {
+        window.__X12.renderHook(dlg, {
+          kind: interior.kind, realmId: interior.realmId, cityName: interior.cityName,
+          own: interior.own, prov: interior.prov, info: interior.realmInfo
+        });
+      } catch (e) { if (!renderInteriorPanel.err) { renderInteriorPanel.err = 1; console.error('x12 render hook:', e); } }
+    }
     dlg.classList.add('on');
   }
 
@@ -1126,10 +1152,12 @@
 
   /* ---------- XARITADAN CHIQISH / ORQAGA TUGMALARI UCHUN HOOK ---------- */
   function onExitBtn() {
+    if (window.__X12 && window.__X12.onBack && window.__X12.onBack()) return true;
     if (interior.active) { leaveInterior(false); return true; }
     return false;
   }
   function onBack() {
+    if (window.__X12 && window.__X12.onBack && window.__X12.onBack()) return true;
     if (interior.active) { leaveInterior(false); return true; }
     if (modal && modal.classList.contains('on')) { closeCityModal(); return true; }
     return false;
@@ -1148,6 +1176,10 @@
     onExitBtn: onExitBtn,
     onBack: onBack,
     state: DIPLO,
-    rulerOf: rulerOf
+    rulerOf: rulerOf,
+    getInterior: function () { return interior; },
+    refresh: renderInteriorPanel,
+    setAudience: function (line) { audienceLine = line; renderInteriorPanel(); },
+    saveDiplo: saveDiplo
   };
 })();

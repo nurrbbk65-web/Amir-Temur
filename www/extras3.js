@@ -1353,6 +1353,12 @@
     }, true);
     window.addEventListener('keydown', function (e) {
       if (e.code === 'KeyM' && (typeof GameState === 'undefined' || GameState.started) && (!mapEl || mapEl.style.display !== 'flex')) {
+        if (window.__X11 && window.__X11.isInterior && window.__X11.isInterior()) {
+          e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        if (window.__X12 && window.__X12.blockWorldMap && window.__X12.blockWorldMap()) {
+          e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
         e.stopImmediatePropagation(); openWorldMap();
       }
     }, true);

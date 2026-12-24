@@ -91,6 +91,54 @@ savdo va endilikda **taktik jang maydoni**.
   - **🛡️ Askar so'rash** — ittifoqchi sulton ko'proq askar beradi (20 soniyalik tanaffus bilan);
   - **🚪 Saroydan chiqish**.
 
+## Diplomatiya, savdo, qurilish va yangi imkoniyatlar (extras12.js)
+
+### 🤝 Diplomatik munosabat va sovg'alar
+
+- Har bir hukmdor bilan alohida **munosabat** (-100 … +100) yuritiladi va saqlanadi.
+- Saroyda **🎁 Sovg'a berish** (120🪙) munosabatni +12 ga oshiradi.
+- **Ittifoq tuzish** uchun munosabat kamida **+20** bo'lishi kerak; ittifoq buzilsa munosabat pasayadi.
+- Ittifoqchi sulton hujumga yuborilsa, munosabat yana ortadi.
+
+### 👑 Sulton topshiriqlari
+
+- Saroyda **👑 Sulton topshirig'i** bo'limi mavjud:
+  - **⚔️ Kuchni pasaytirish** — dushman davlat kuchini belgilangan foizga tushirish;
+  - **📦 Yetkazib berish** — sultonga oziq yoki oltin yetkazish.
+- Topshiriq bajarilgach mukofot: oltin va munosabat (+25/+28). Keyin yangi topshiriq so'rash mumkin.
+
+### 🐎 Ittifoqchi qo'shinining yurishi
+
+- Sultonni hujumga yuborganda xarita ustida uning **otliq qo'shini** bayrog'i bilan jonlanib yuradi.
+- Qo'shin manzilga yetganda jang natijasi hisoblanadi: g'alaba bo'lsa dushman kuchi yana kamayadi, mag'lubiyat bo'lsa ittifoqchi kuchi pasayadi va xabar chiqadi.
+- Yurish 3D xaritada ko'rinadi; 2D xarita yoki boshqa sahnada yashiriladi.
+
+### 🛒 Shahar bozori, soliq va qurilish
+
+- **🛒 Savdo bozori** — har bir shaharda o'z narxlari bilan 6 xil mol va oziq-ovqat sotib olish/sotish (1 yoki 5 ta); bozor binosi sotish narxini oshiradi.
+- **💰 Soliq yig'ish** — o'z shahringizda 45 soniyalik tanaffus bilan oltin beradi; shahar darajasi va binolar daromadni oshiradi.
+- **🏗️ Shaharni rivojlantirish** — shahar darajasini 1 dan 5 gacha oshirish va binolar qurish:
+  - 🧺 **Bozor** — savdoda +15% foyda;
+  - 🏨 **Karvonsaroy** — soliq +25%;
+  - 🏯 **Qal'a** — mudofaa +30%, soliq +10%.
+- **💬 Aholi bilan suhbat** — bozor sotuvchisi, qo'riqchi va donishmand bilan gaplashish; foydali maslahat va kichik sovg'a olish mumkin.
+
+### 🐘 Yangi askar turi
+
+- **Jangovar fil** — qimmat (650🪙, 80🌾, 25📦) lekin juda chidamli va kuchli (jang kuchi ×3.4). Uni askarlar panelidan yoki o'z shahringizdan yollash mumkin; mustaqil janglarda alohida fil guruhi sifatida qatnashadi.
+
+### 🌤️ Ob-havo va tun / kun
+
+- Kun **tong → kunduz → kech → tun** bo'lib almashinadi, havo **ochiq / yomg'ir / tuman / shamol** bo'ladi.
+- Ekranda tegishli yorug'lik va yomg'ir effekti, yuqori chap burchakda joriy vaqt va havo ko'rsatkichi chiqadi.
+- Yomg'ir, tuman, shamol va tun xaritada yurish tezligini sekinlashtiradi.
+
+### 🔧 Tuzatishlar
+
+- Saroy yoki shahar ichida **M** (2D xarita) ochilmaydi; ochiq menyu paytida ham bloklanadi.
+- Ochilgan qo'shimcha panellar **Escape / Backspace** bilan birinchi navbatda yopiladi.
+- Askarga so'rash tanaffusi va diplomatik munosabatlar `localStorage`da saqlanadi.
+
 ## Fayllar
 
 - `www/index.html` — asosiy o'yin.
@@ -100,6 +148,7 @@ savdo va endilikda **taktik jang maydoni**.
 - `www/extras9.js` — taktik jang, askar yollash, bannerlar, savdo integratsiyasi.
 - `www/extras10.js` — 3D katta xarita ustida yurish rejimi.
 - `www/extras11.js` — xaritada shaharlarni bosish, 3D shahar/saroy sahnalari va sulton bilan muzokara.
+- `www/extras12.js` — diplomatik munosabat, topshiriqlar, ittifoqchi yurishi, savdo, qurilish, NPC, fil askari va ob-havo.
 
 ## Boshqaruv
 
