@@ -68,6 +68,29 @@ savdo va endilikda **taktik jang maydoni**.
 - **🚪 Chiqish** yoki **Esc** bilan oldingi sahnaga (chodir, dasht, qasr) qaytasiz; eski sahnalar va boshqaruv o'zgarishsiz qoladi.
 - 3D xarita rejimida 2D xarita orqali bosib safar qilsangiz, xarita ustidagi joyingizga teleport qilinadi.
 
+## Shaharlar, saroylar va sulton bilan muzokara (extras11.js)
+
+### 🏰 Shaharga yaqinlashib bosish
+
+- 3D katta xaritada biror shahar yorlig'i yoki binosi ustiga bosing (avval shaharga yaqinroq boring — ekranda «🏰 ... — ustiga bosing» ko'rsatkichi chiqadi).
+- **Samarqand / Temuriylar shahri** menyusi:
+  - **🏰 Shaharga kirish** — 3D shahar ichiga kirish (bozor, uylar, qal'a, saroy);
+  - **🛡️ Qo'shin to'plash** — askar yollash paneli;
+  - **⚔️ Qo'shin to'plab yurish qilish** — harbiy yurish tayyorgarligi.
+- **Boshqa davlat shahri** menyusi:
+  - **⚔️ Hujum qilish** — qo'shin bilan yurish;
+  - **🚪 Ichiga kirish** — shahar ichini 3D ko'rish, saroyga o'tish;
+  - **👑 Hukmdor bilan uchrashish** — hukmdor saroyiga kirish.
+
+### 👑 Saroyda sulton bilan uchrashuv
+
+- Saroyda taxtda o'tirgan sulton, qo'riqchilar, bayroqlar va mash'alalar bor.
+- Pastdagi suhbat panelida:
+  - **🤝 Ittifoq tuzish / buzish** — ittifoq holati saqlanadi;
+  - **⚔️ Biron joyga hujum qilishini so'rash** — ittifoqchi sulton tanlangan davlatga hujum qiladi va dushman kuchini kamaytiradi;
+  - **🛡️ Askar so'rash** — ittifoqchi sulton ko'proq askar beradi (20 soniyalik tanaffus bilan);
+  - **🚪 Saroydan chiqish**.
+
 ## Fayllar
 
 - `www/index.html` — asosiy o'yin.
@@ -76,6 +99,7 @@ savdo va endilikda **taktik jang maydoni**.
 - `www/extras7.js` — viloyatlar, qishloqlar va 2D xarita qatlamlari.
 - `www/extras9.js` — taktik jang, askar yollash, bannerlar, savdo integratsiyasi.
 - `www/extras10.js` — 3D katta xarita ustida yurish rejimi.
+- `www/extras11.js` — xaritada shaharlarni bosish, 3D shahar/saroy sahnalari va sulton bilan muzokara.
 
 ## Boshqaruv
 

@@ -407,7 +407,7 @@
     ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function (ev) {
       bar.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
     });
-    bar.querySelector('#x10exit').addEventListener('click', function (e) { e.preventDefault(); exitMap(false); });
+    bar.querySelector('#x10exit').addEventListener('click', function (e) { e.preventDefault(); if (window.__X11 && window.__X11.onExitBtn && window.__X11.onExitBtn()) return; exitMap(false); });
     bar.querySelector('#x10map2d').addEventListener('click', function (e) {
       e.preventDefault();
       if (window.__X3 && window.__X3.openWorldMap) window.__X3.openWorldMap();
@@ -446,7 +446,9 @@
         var cb = document.getElementById('x3map-close'); if (cb) cb.click();
         return;
       }
-      e.preventDefault(); e.stopImmediatePropagation(); exitMap(false);
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (window.__X11 && window.__X11.onBack && window.__X11.onBack()) return;
+      exitMap(false);
     }, true);
   }
 
