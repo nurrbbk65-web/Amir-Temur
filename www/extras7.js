@@ -327,31 +327,35 @@
     return true;
   }
 
-  function drawMapUnder(g, W, s, ST) {
+  function drawMapUnder(g, W, s, ST, terrainOnly) {
     var i, j;
     var fsSmall = Math.max(6.4, 7.2 * s), fsTown = Math.max(7, 8.4 * s);
     var occ = [];
 
     /* 1) Viloyat hududlari (dengizlardan tashqari) */
-    for (i = 0; i < provinces.length; i++) {
-      var p = provinces[i], col = ownerCol(p, ST);
-      if (!p.cell || !p.cell.length) continue;
-      g.beginPath(); traceCell(g, p, W); traceSeas(g, W);
-      g.fillStyle = rgbaCol(col, 0.32);
-      g.fill('evenodd');
+    if (!terrainOnly) {
+      for (i = 0; i < provinces.length; i++) {
+        var p = provinces[i], col = ownerCol(p, ST);
+        if (!p.cell || !p.cell.length) continue;
+        g.beginPath(); traceCell(g, p, W); traceSeas(g, W);
+        g.fillStyle = rgbaCol(col, 0.40);
+        g.fill('evenodd');
+      }
     }
     /* 2) Viloyat chegaralari */
-    for (i = 0; i < provinces.length; i++) {
-      var p2 = provinces[i], col2 = ownerCol(p2, ST);
-      if (!p2.cell || !p2.cell.length) continue;
-      g.save();
-      g.beginPath(); traceCell(g, p2, W); traceSeas(g, W);
-      g.clip('evenodd');
-      g.beginPath(); traceCell(g, p2, W);
-      g.strokeStyle = rgbaCol(darkenHex(col2, 0.45), 0.78);
-      g.lineWidth = Math.max(0.9, 1.15 * s);
-      g.stroke();
-      g.restore();
+    if (!terrainOnly) {
+      for (i = 0; i < provinces.length; i++) {
+        var p2 = provinces[i], col2 = ownerCol(p2, ST);
+        if (!p2.cell || !p2.cell.length) continue;
+        g.save();
+        g.beginPath(); traceCell(g, p2, W); traceSeas(g, W);
+        g.clip('evenodd');
+        g.beginPath(); traceCell(g, p2, W);
+        g.strokeStyle = rgbaCol(darkenHex(col2, 0.45), 0.8);
+        g.lineWidth = Math.max(0.9, 1.15 * s);
+        g.stroke();
+        g.restore();
+      }
     }
 
     /* 3) Davlat poytaxtlari yorliqlari uchun joy band qilish */
@@ -367,7 +371,7 @@
     reserve(occ, cp.x, cp.y + 24 * s, 112 * s, 18 * s);
 
     /* 4) Katta davlat nomlari (rasmdagi kabi) */
-    for (var rid in RINFO) {
+    if (!terrainOnly) for (var rid in RINFO) {
       var inf = RINFO[rid], has = false;
       for (i = 0; i < provinces.length; i++) if (provinces[i].realm === rid) { has = true; break; }
       if (!has) continue;

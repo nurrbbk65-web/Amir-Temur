@@ -131,6 +131,7 @@
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
       if (el && el.style.display && el.style.display !== 'none' && el.style.display !== '') {
+        if (ids[i] === 'x3map' && (e.code === 'KeyM' || e.code === 'Escape')) return;
         e.stopImmediatePropagation();
         return;
       }

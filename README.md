@@ -49,12 +49,33 @@ savdo va endilikda **taktik jang maydoni**.
 - Mag'lubiyat yoki chekinish: omon qolganlar qaytadi, davlat zabt etilmaydi.
 - Yurishdan oldin harbiy kengashdagi kuch taxmini (✅/⚠️/❌) endi taktik jang kuchiga mos hisoblanadi.
 
+## Yangilangan xarita va 3D yurish (extras10.js)
+
+### 🗺️ 2D xarita oynasi
+
+- **M** tugmasi yoki 🗺️ tugmasi orqali to'liq ekranli xarita ochiladi:
+  - chapda davlatlar/hukmdorlar ro'yxati, qidiruv va hudud filtri (Barchasi, Osiyo, Yevropa, Afrika);
+  - xaritani sichqoncha/barmoq bilan surish, ikki barmoq bilan kattalashtirish, `+`/`−` tugmalari va «◎ Siz» markazlashtirish;
+  - **⏩ 4x/1x** vaqt tezligi, **Siyosiy xarita / Tabiiy xarita** qatlamini almashtirish;
+  - davlat yoki shaharga bosib tez safar qilish.
+- **«🐎 Xaritada yurish»** tugmasi (yoki o'ng paneldagi 🐎) 3D xarita rejimini ochadi.
+
+### 🐎 3D katta xaritada yurish
+
+- Katta xarita ustida tog'lar, o'rmonlar, sahrolar, daryolar, ko'llar, shaharlar va aholi soni yozilgan yorliqlar quriladi.
+- Amir Temur eski boshqaruv bilan yuradi: joystik / WASD, **🐎 Otga minish**, kamera (🎥), qilich (⚔️) va kamon (🏹).
+- HUD yuqorisida qaysi tabiiy zonada (dasht, o'rmon, sahro, tog'lar) va qaysi shahar yaqinida turganingiz ko'rsatiladi.
+- **🚪 Chiqish** yoki **Esc** bilan oldingi sahnaga (chodir, dasht, qasr) qaytasiz; eski sahnalar va boshqaruv o'zgarishsiz qoladi.
+- 3D xarita rejimida 2D xarita orqali bosib safar qilsangiz, xarita ustidagi joyingizga teleport qilinadi.
+
 ## Fayllar
 
 - `www/index.html` — asosiy o'yin.
 - `www/extras3.js` — katta xarita, davlatlar, lagerlar, yurishlar (taktik jang bilan bog'langan).
 - `www/extras4.js` — resurslar va savdo.
+- `www/extras7.js` — viloyatlar, qishloqlar va 2D xarita qatlamlari.
 - `www/extras9.js` — taktik jang, askar yollash, bannerlar, savdo integratsiyasi.
+- `www/extras10.js` — 3D katta xarita ustida yurish rejimi.
 
 ## Boshqaruv
 
